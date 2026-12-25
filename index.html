@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark" data-accent="blue">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>LiftBook – Gym Tracker</title>
+  <meta name="description" content="GymBook-inspirierter iOS Fitness-Tracker mit 190+ Übungen, unbegrenzt eigenen Übungen, Workout Matrix, Timer+, Muskel-Heatmap und offline-fähigem Backup.">
+
+  <!-- iOS Standalone PWA Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="LiftBook">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="theme-color" content="#000000" id="meta-theme-color">
+
+  <!-- Icons & Manifest (relative paths for GitHub Pages subpath compatibility) -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+  <div id="app-shell">
+    <!-- Top iOS Frosted Navigation Bar -->
+    <header id="app-header" class="app-header" role="banner">
+      <div class="header-inner">
+        <div class="header-left" id="header-left"></div>
+        <div class="header-title-wrap">
+          <h1 class="header-title" id="header-title">Workouts</h1>
+          <div class="header-subtitle" id="header-subtitle"></div>
+        </div>
+        <div class="header-right" id="header-right"></div>
+      </div>
+    </header>
+
+    <!-- Scrollable Main Content -->
+    <main id="app-main" class="app-main" role="main"></main>
+
+    <!-- Floating Mini Active Workout Bar (shown when workout running & minimized) -->
+    <div id="active-workout-bar" class="active-workout-bar hidden" role="region" aria-label="Aktives Training"></div>
+
+    <!-- Floating / Expandable Timer+ Overlay -->
+    <div id="rest-timer-overlay" class="rest-timer-overlay hidden" role="region" aria-label="Pausentimer"></div>
+
+    <!-- 5-Tab iOS Frosted Bottom Bar -->
+    <nav id="app-tabbar" class="app-tabbar" role="navigation" aria-label="Hauptnavigation">
+      <button class="tab-btn active" data-tab="workouts" aria-label="Workouts">
+        <span class="tab-icon" id="tab-icon-workouts"></span>
+        <span class="tab-label">Workouts</span>
+      </button>
+      <button class="tab-btn" data-tab="exercises" aria-label="Übungen">
+        <span class="tab-icon" id="tab-icon-exercises"></span>
+        <span class="tab-label">Übungen</span>
+      </button>
+      <button class="tab-btn" data-tab="history" aria-label="Verlauf">
+        <span class="tab-icon" id="tab-icon-history"></span>
+        <span class="tab-label">Verlauf</span>
+      </button>
+      <button class="tab-btn" data-tab="measurements" aria-label="Körper">
+        <span class="tab-icon" id="tab-icon-measurements"></span>
+        <span class="tab-label">Körper</span>
+      </button>
+      <button class="tab-btn" data-tab="settings" aria-label="Mehr">
+        <span class="tab-icon" id="tab-icon-settings"></span>
+        <span class="tab-label">Mehr</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Full-Screen Active Workout View Container -->
+  <div id="active-workout-root" class="active-workout-root hidden"></div>
+
+  <!-- iOS Slide-Up Sheet / Dialog Root -->
+  <div id="modal-root" class="modal-root" aria-live="polite"></div>
+
+  <!-- Toast Root -->
+  <div id="toast-root" class="toast-root" aria-live="assertive"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
