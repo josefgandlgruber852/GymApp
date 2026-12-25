@@ -17,25 +17,29 @@ import {
 import { renderBodyMap } from '../components/body-map.js';
 import { renderLineChart } from '../components/charts.js';
 import {
+  renderExerciseThumbSVG,
+  renderExerciseExecutionCard,
+  renderFrameSVG
+} from '../components/exercise-preview.js';
+import {
   icons,
   escapeHtml,
   openSheet,
   confirmDialog,
   showToast,
-  compressImageToDataURL,
-  getExerciseInitials
+  compressImageToDataURL
 } from '../components/ui.js';
 
 let searchTerm = '';
 let activeRegion = 'Alle';
 let activeEquipment = 'Alle';
 
-function exerciseThumbHtml(ex) {
-  if (ex.photo) {
-    return `<div class="ex-thumb"><img src="${ex.photo}" alt="${escapeHtml(ex.name)}"></div>`;
+export function exerciseThumbHtml(ex, extraClass = '') {
+  const customPhoto = ex.photoStart || ex.photo || null;
+  if (customPhoto) {
+    return `<div class="ex-thumb ${extraClass}"><img src="${customPhoto}" alt="${escapeHtml(ex.name)}"></div>`;
   }
-  const mod = ex.isCustom ? 'custom' : ex.category === 'Cardio' ? 'cardio' : ex.category === 'Stretching' ? 'stretching' : '';
-  return `<div class="ex-thumb ${mod}">${escapeHtml(getExerciseInitials(ex.name))}</div>`;
+  return `<div class="ex-thumb svg-thumb ${extraClass}">${renderExerciseThumbSVG(ex)}</div>`;
 }
 
 export function filterExercises(exercises, { query = '', region = 'Alle', equipment = 'Alle' } = {}) {
@@ -196,6 +200,14 @@ export function openExerciseDetail(app, ex) {
   const unit = app.state.settings.unit;
   let subTab = 'overview';
   let chartMetric = 'e1rm';
+  let stopPreviewAnim = null;
+
+  const clearAnim = () => {
+    if (typeof stopPreviewAnim === 'function') {
+      stopPreviewAnim();
+      stopPreviewAnim = null;
+    }
+  };
 
   const editBtn = document.createElement('button');
   editBtn.className = 'text-btn';
@@ -206,10 +218,12 @@ export function openExerciseDetail(app, ex) {
     title: ex.name,
     subtitle: `${ex.region} · ${ex.equipment}${ex.isCustom ? ' · Eigene Übung' : ''}`,
     content: wrap,
-    headerRight: editBtn
+    headerRight: editBtn,
+    onClose: clearAnim
   });
 
   editBtn.addEventListener('click', () => {
+    clearAnim();
     sheet.close();
     openExerciseEditor(app, ex, (updated) => {
       app.renderCurrentTab();
@@ -218,6 +232,7 @@ export function openExerciseDetail(app, ex) {
   });
 
   const renderTab = () => {
+    clearAnim();
     const history = getExerciseHistory(app.state.logs, ex.id);
     const prs = getExercisePRs(app.state.logs, ex.id);
     const primaryNames = (ex.primaryMuscles || []).map((m) => MUSCLES[m]?.label || m);
@@ -243,8 +258,12 @@ export function openExerciseDetail(app, ex) {
 
     if (subTab === 'overview') {
       body.innerHTML = `
-        ${ex.photo ? `<img src="${ex.photo}" class="ex-photo-preview" alt="${escapeHtml(ex.name)}">` : ''}
         <div class="card">
+          <div class="form-label" style="margin-left:0;">Ausführung (2 Bilder)</div>
+          <div id="ed-exec-preview"></div>
+        </div>
+        <div class="card">
+          <div class="form-label" style="margin-left:0;">Beanspruchte Muskelgruppen</div>
           <div id="ed-bodymap"></div>
         </div>
         <div class="inset-group">
@@ -281,6 +300,8 @@ export function openExerciseDetail(app, ex) {
         </div>
       `;
 
+      stopPreviewAnim = renderExerciseExecutionCard(body.querySelector('#ed-exec-preview'), ex);
+
       renderBodyMap(body.querySelector('#ed-bodymap'), {
         mode: 'exercise',
         primaryMuscles: ex.primaryMuscles || [],
@@ -291,6 +312,8 @@ export function openExerciseDetail(app, ex) {
         const copy = { ...ex, id: uid('ex'), name: `${ex.name} (Kopie)`, isCustom: true };
         await saveExercise(copy);
         await app.reloadData();
+        app.notifyDataChanged?.();
+        clearAnim();
         sheet.close();
         showToast('Übung dupliziert');
         app.renderCurrentTab();
@@ -301,6 +324,8 @@ export function openExerciseDetail(app, ex) {
         if (!ok) return;
         await deleteExercise(ex.id);
         await app.reloadData();
+        app.notifyDataChanged?.();
+        clearAnim();
         sheet.close();
         showToast('Übung gelöscht');
         app.renderCurrentTab();
@@ -385,7 +410,8 @@ export function openExerciseEditor(app, existing = null, onSaved = null) {
     trackingType: existing?.trackingType || 'weight_reps',
     defaultRest: existing?.defaultRest ?? app.state.settings.defaultRest ?? 90,
     notes: existing?.notes || '',
-    photo: existing?.photo || null,
+    photoStart: existing?.photoStart || existing?.photo || null,
+    photoEnd: existing?.photoEnd || null,
     primaryMuscles: [...(existing?.primaryMuscles || [])],
     secondaryMuscles: [...(existing?.secondaryMuscles || [])],
     isCustom: isEdit ? !!existing.isCustom : true
@@ -436,35 +462,59 @@ export function openExerciseEditor(app, existing = null, onSaved = null) {
 
   const renderPhotoUI = () => {
     const previewWrap = container.querySelector('#exf-photo-wrap');
-    if (draft.photo) {
-      previewWrap.innerHTML = `
-        <img src="${draft.photo}" class="ex-photo-preview" alt="Übungsfoto">
-        <div class="btn-row">
-          <label class="btn btn-secondary btn-sm" style="cursor:pointer;">${icons.camera} Ändern<input type="file" accept="image/*" id="exf-photo-input" hidden></label>
-          <button type="button" class="btn btn-danger btn-sm" id="exf-photo-rm">${icons.trash} Entfernen</button>
+    const previewDraft = {
+      ...draft,
+      name: container.querySelector('#exf-name')?.value || draft.name,
+      en: container.querySelector('#exf-en')?.value || draft.en,
+      region: container.querySelector('#exf-region')?.value || draft.region,
+      equipment: container.querySelector('#exf-equip')?.value || draft.equipment,
+      category: container.querySelector('#exf-cat')?.value || draft.category
+    };
+
+    const slotHtml = (slot, title, imgVal, frameNum) => `
+      <div class="photo-slot">
+        <div class="photo-slot-title">${title}</div>
+        <div class="exec-frame-media" style="border-radius:10px;border:0.5px solid var(--border);">
+          ${imgVal ? `<img src="${imgVal}" alt="${title}">` : renderFrameSVG(previewDraft, frameNum)}
         </div>
-      `;
-      previewWrap.querySelector('#exf-photo-rm').addEventListener('click', () => {
-        draft.photo = null;
+        <div style="display:flex;gap:5px;">
+          <label class="btn btn-soft btn-sm" style="flex:1;padding:6px 6px;font-size:12px;cursor:pointer;">
+            ${icons.camera} ${imgVal ? 'Ändern' : 'Foto'}
+            <input type="file" accept="image/*" data-photo-slot="${slot}" hidden>
+          </label>
+          ${imgVal ? `<button type="button" class="btn btn-danger btn-sm" style="padding:6px 8px;" data-photo-rm="${slot}" title="Zurücksetzen">${icons.trash}</button>` : ''}
+        </div>
+      </div>
+    `;
+
+    previewWrap.innerHTML = `
+      <div class="photo-pair-grid">
+        ${slotHtml('photoStart', 'Bild 1 · Start', draft.photoStart, 1)}
+        ${slotHtml('photoEnd', 'Bild 2 · Ausführung', draft.photoEnd, 2)}
+      </div>
+      <div class="small muted" style="margin-top:6px;">Ohne eigene Fotos wird automatisch die passende 2-Bilder-Illustration erzeugt.</div>
+    `;
+
+    previewWrap.querySelectorAll('[data-photo-slot]').forEach((inp) => {
+      inp.addEventListener('change', async (e) => {
+        const slot = inp.getAttribute('data-photo-slot');
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          draft[slot] = await compressImageToDataURL(file, 480, 0.78);
+          renderPhotoUI();
+        } catch {
+          showToast('Bild konnte nicht verarbeitet werden.');
+        }
+      });
+    });
+
+    previewWrap.querySelectorAll('[data-photo-rm]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const slot = btn.getAttribute('data-photo-rm');
+        draft[slot] = null;
         renderPhotoUI();
       });
-    } else {
-      previewWrap.innerHTML = `
-        <label class="btn btn-soft btn-block btn-sm" style="cursor:pointer;">
-          ${icons.camera} Foto hinzufügen (optional)
-          <input type="file" accept="image/*" id="exf-photo-input" hidden>
-        </label>
-      `;
-    }
-    previewWrap.querySelector('#exf-photo-input').addEventListener('change', async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      try {
-        draft.photo = await compressImageToDataURL(file, 480, 0.78);
-        renderPhotoUI();
-      } catch {
-        showToast('Bild konnte nicht verarbeitet werden.');
-      }
     });
   };
 
@@ -517,7 +567,7 @@ export function openExerciseEditor(app, existing = null, onSaved = null) {
     </div>
 
     <div class="form-group">
-      <label class="form-label">Foto</label>
+      <label class="form-label">Vorschau-Bilder (Start & Ausführung)</label>
       <div id="exf-photo-wrap"></div>
     </div>
 
@@ -529,6 +579,12 @@ export function openExerciseEditor(app, existing = null, onSaved = null) {
 
   renderMuscleUI();
   renderPhotoUI();
+
+  // Keep auto-generated 2-frame preview in sync while user edits metadata
+  ['#exf-name', '#exf-en', '#exf-region', '#exf-equip', '#exf-cat'].forEach((sel) => {
+    container.querySelector(sel)?.addEventListener('change', () => renderPhotoUI());
+  });
+  container.querySelector('#exf-name')?.addEventListener('input', () => renderPhotoUI());
 
   saveBtn.addEventListener('click', async () => {
     const name = container.querySelector('#exf-name').value.trim();
@@ -545,9 +601,11 @@ export function openExerciseEditor(app, existing = null, onSaved = null) {
     draft.defaultRest = Math.max(15, parseInt(container.querySelector('#exf-rest').value, 10) || 90);
     draft.trackingType = container.querySelector('#exf-track').value;
     draft.notes = container.querySelector('#exf-notes').value.trim();
+    delete draft.photo;
 
     await saveExercise(draft);
     await app.reloadData();
+    app.notifyDataChanged?.();
     sheet.close();
     showToast(isEdit ? 'Übung aktualisiert' : 'Eigene Übung gespeichert');
     if (typeof onSaved === 'function') onSaved(draft);

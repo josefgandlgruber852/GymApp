@@ -20,6 +20,7 @@ import { renderExercisesView } from './views/exercises.js';
 import { renderHistoryView } from './views/history.js';
 import { renderMeasurementsView } from './views/measurements.js';
 import { renderSettingsView } from './views/settings.js';
+import { scheduleAutoSync, flushPendingSync } from './cloud-sync.js';
 
 const app = {
   currentTab: 'workouts',
@@ -54,6 +55,10 @@ const app = {
     document.documentElement.setAttribute('data-accent', accent);
     const meta = document.getElementById('meta-theme-color');
     if (meta) meta.setAttribute('content', resolved === 'light' ? '#F2F2F7' : '#000000');
+  },
+
+  notifyDataChanged() {
+    scheduleAutoSync(this);
   },
 
   async reloadData() {
@@ -176,6 +181,10 @@ async function boot() {
       console.warn('Service Worker registration failed:', err);
     });
   }
+
+  // Sync any offline changes whenever connection returns
+  window.addEventListener('online', () => flushPendingSync(app));
+  flushPendingSync(app);
 }
 
 boot();

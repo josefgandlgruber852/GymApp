@@ -209,6 +209,17 @@ export async function saveActiveSession(session) {
   return setKV('activeSession', session);
 }
 
+/* ---------- Cloud Sync & Backup Metadata (kept local only, never exported) ---------- */
+
+export const getCloudConfig = () => getKV('cloudConfig');
+export async function saveCloudConfig(cfg) {
+  if (cfg === null) return removeItem('kv', 'cloudConfig');
+  return setKV('cloudConfig', cfg);
+}
+
+export const getLastBackupAt = () => getKV('lastBackupAt');
+export const setLastBackupAt = (ts) => setKV('lastBackupAt', ts);
+
 /* ---------- Backup, Import, CSV & Reset ---------- */
 
 export async function exportAllJSON() {

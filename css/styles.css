@@ -917,6 +917,153 @@ button:active {
   color: var(--cyan);
 }
 
+.ex-thumb.svg-thumb {
+  width: 46px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  padding: 2px;
+  border: 0.5px solid var(--border);
+}
+
+.ex-thumb.svg-thumb svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.ex-thumb.aw-mini {
+  width: 44px;
+  height: 36px;
+  border-radius: 9px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+/* 2-Frame Exercise Execution Previews */
+.exec-frames-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.exec-frame-box {
+  background: var(--surface-2);
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border);
+  overflow: hidden;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.exec-frame-box.playing-active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.exec-frame-media {
+  width: 100%;
+  aspect-ratio: 180 / 142;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.exec-frame-media svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.exec-frame-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.exec-frame-label {
+  padding: 5px 8px 6px;
+  font-size: 11px;
+  line-height: 1.25;
+  color: var(--text-secondary);
+  text-align: center;
+  border-top: 0.5px solid var(--border);
+  background: var(--surface);
+}
+
+.exec-frame-label strong {
+  color: var(--text);
+}
+
+.exec-anim-stage {
+  margin-top: 10px;
+  background: var(--surface-2);
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--accent);
+  overflow: hidden;
+}
+
+.exec-anim-stage .exec-frame-media {
+  max-height: 210px;
+}
+
+.photo-pair-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.photo-slot {
+  background: var(--surface);
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.photo-slot-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+/* Cloud Sync Card */
+.cloud-card {
+  border: 1px solid var(--accent-soft);
+  background: linear-gradient(160deg, var(--surface), var(--accent-soft));
+}
+
+.cloud-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.cloud-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--green);
+  margin-right: 5px;
+  vertical-align: middle;
+}
+
+.cloud-dot.pending {
+  background: var(--orange);
+}
+
+.cloud-dot.off {
+  background: var(--text-tertiary);
+}
+
 .ex-photo-preview {
   width: 100%;
   max-height: 220px;

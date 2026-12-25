@@ -377,6 +377,7 @@ export function openWorkoutLogDetail(app, log) {
     };
     await saveRoutine(newRt);
     await app.reloadData();
+    app.notifyDataChanged?.();
     showToast('Als neue Routine gespeichert');
   });
 
@@ -385,6 +386,7 @@ export function openWorkoutLogDetail(app, log) {
     if (!ok) return;
     await deleteLog(log.id);
     await app.reloadData();
+    app.notifyDataChanged?.();
     sheet.close();
     showToast('Training gelöscht');
     app.renderCurrentTab();

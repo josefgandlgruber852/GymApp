@@ -190,6 +190,7 @@ function openMeasurementSheet(app, existing) {
     }
     await saveMeasurement(obj);
     await app.reloadData();
+    app.notifyDataChanged?.();
     sheet.close();
     showToast('Messung gespeichert');
     renderMeasurementsView(app);
@@ -200,6 +201,7 @@ function openMeasurementSheet(app, existing) {
     if (!ok) return;
     await deleteMeasurement(existing.id);
     await app.reloadData();
+    app.notifyDataChanged?.();
     sheet.close();
     showToast('Messung gelöscht');
     renderMeasurementsView(app);

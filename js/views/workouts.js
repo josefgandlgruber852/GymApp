@@ -22,7 +22,7 @@ import {
   formatRelativeDay,
   uid
 } from '../db.js';
-import { openExerciseDetail, openExerciseEditor, filterExercises } from './exercises.js';
+import { openExerciseDetail, openExerciseEditor, filterExercises, exerciseThumbHtml } from './exercises.js';
 import { renderBodyMap } from '../components/body-map.js';
 import { renderRadarChart } from '../components/charts.js';
 import {
@@ -197,6 +197,7 @@ function openRoutineActionsSheet(app, rt, idx) {
     arr.forEach((r, i) => (r.order = i));
     await saveRoutines(arr);
     await app.reloadData();
+    app.notifyDataChanged?.();
     sheet.close();
     renderWorkoutsView(app);
   };
@@ -212,6 +213,7 @@ function openRoutineActionsSheet(app, rt, idx) {
     copy.order = app.state.routines.length;
     await saveRoutine(copy);
     await app.reloadData();
+    app.notifyDataChanged?.();
     sheet.close();
     showToast('Routine dupliziert');
     renderWorkoutsView(app);
@@ -229,6 +231,7 @@ function openRoutineActionsSheet(app, rt, idx) {
     if (!ok) return;
     await deleteRoutine(rt.id);
     await app.reloadData();
+    app.notifyDataChanged?.();
     sheet.close();
     showToast('Routine gelöscht');
     renderWorkoutsView(app);
@@ -286,6 +289,7 @@ export function openExercisePicker(app, onPick) {
           const primary = (ex.primaryMuscles || []).map((m) => MUSCLES[m]?.label || m).join(', ');
           return `
             <button type="button" class="list-row tappable" data-pick="${escapeHtml(ex.id)}">
+              ${exerciseThumbHtml(ex)}
               <div class="list-row-content">
                 <div class="list-row-title">${escapeHtml(ex.name)}</div>
                 <div class="list-row-sub">${escapeHtml(ex.equipment)} · ${escapeHtml(primary || ex.region)}</div>
@@ -509,6 +513,7 @@ export function openRoutineEditor(app, existing) {
     draft.notes = wrap.querySelector('#re-notes').value.trim();
     await saveRoutine(draft);
     await app.reloadData();
+    app.notifyDataChanged?.();
     sheet.close();
     showToast(isEdit ? 'Workout gespeichert' : 'Neues Workout erstellt');
     renderWorkoutsView(app);
@@ -667,6 +672,7 @@ function renderActiveWorkoutContent(app) {
         return `
           <div class="aw-ex-card ${ex.supersetGroup ? 'superset' : ''} ${ei === focusedExIdx ? 'focused' : ''}" id="aw-ex-${ei}">
             <div class="aw-ex-head">
+              ${exObj ? `<div data-open-ex="${escapeHtml(ex.exerciseId)}" title="Ausführung anzeigen">${exerciseThumbHtml(exObj, 'aw-mini')}</div>` : ''}
               <div style="min-width:0;flex:1;">
                 <div class="aw-ex-name" data-open-ex="${escapeHtml(ex.exerciseId)}" style="cursor:pointer;">${escapeHtml(exObj?.name || ex.exerciseName)}</div>
                 <div class="aw-ex-meta">
@@ -1028,6 +1034,7 @@ async function finishActiveWorkout(app) {
   app.state.activeSession = null;
   await saveActiveSession(null);
   await app.reloadData();
+  app.notifyDataChanged?.();
   minimizeActiveWorkout(app);
   app.renderCurrentTab();
 
