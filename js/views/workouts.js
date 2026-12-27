@@ -401,7 +401,7 @@ export function openRoutineEditor(app, existing) {
           <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px;">
             <span class="drag-handle" title="Ziehen zum Sortieren">${icons.grip}</span>
             <div style="min-width:0;flex:1;">
-              <strong style="font-size:14px;">${i + 1}. ${escapeHtml(exObj?.name || item.exerciseId)}</strong>
+              <strong style="font-size:13px;">${i + 1}. ${escapeHtml(exObj?.name || item.exerciseId)}</strong>
               ${isSup ? `<span class="badge orange" style="margin-left:5px;">Supersatz ${escapeHtml(item.supersetGroup)}</span>` : ''}
             </div>
             <div style="display:flex;gap:2px;">
