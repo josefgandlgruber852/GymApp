@@ -670,7 +670,7 @@ function renderActiveWorkoutContent(app) {
         const exObj = exMap.get(ex.exerciseId);
         const prs = getExercisePRs(app.state.logs, ex.exerciseId);
         const isBarbell = exObj?.equipment === 'Langhantel';
-        const dispStep = unit === 'lb' ? 5 : 2.5;
+        const dispStep = unit === 'lb' ? 2.5 : 1.25;
         return `
           <div class="aw-ex-card ${ex.supersetGroup ? 'superset' : ''} ${ei === focusedExIdx ? 'focused' : ''}" id="aw-ex-${ei}">
             <div class="aw-ex-head">
@@ -712,12 +712,12 @@ function renderActiveWorkoutContent(app) {
                   <button type="button" class="set-prev-btn tabular" data-copy-ei="${ei}" data-copy-si="${si}" title="Letzten Wert übernehmen">${prevTxt}</button>
                   <div class="num-stepper">
                     <button type="button" data-dw="${-dispStep}" data-ei="${ei}" data-si="${si}">−</button>
-                    <input type="number" step="0.5" inputmode="decimal" value="${wVal}" data-in-w="${ei}-${si}">
+                    <input type="text" inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false" value="${wVal}" data-in-w="${ei}-${si}">
                     <button type="button" data-dw="${dispStep}" data-ei="${ei}" data-si="${si}">+</button>
                   </div>
                   <div class="num-stepper">
                     <button type="button" data-dr="-1" data-ei="${ei}" data-si="${si}">−</button>
-                    <input type="number" inputmode="numeric" value="${s.reps}" data-in-r="${ei}-${si}">
+                    <input type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" value="${s.reps}" data-in-r="${ei}-${si}">
                     <button type="button" data-dr="1" data-ei="${ei}" data-si="${si}">+</button>
                   </div>
                   <button type="button" class="set-check-btn ${s.done ? 'checked' : ''}" data-chk="${ei}-${si}" aria-label="Satz abhaken">${icons.check}</button>
@@ -888,19 +888,59 @@ function renderActiveWorkoutContent(app) {
     });
   });
 
-  // Direct numeric inputs
+  // Direct 1-tap overwrite numeric inputs (no magnifying glass / cursor fiddling on iOS)
   root.querySelectorAll('[data-in-w]').forEach((inp) => {
-    inp.addEventListener('change', async () => {
-      const [ei, si] = inp.getAttribute('data-in-w').split('-').map(Number);
-      sess.exercises[ei].sets[si].weight = toStorageKg(inp.value, unit);
-      await saveActiveSession(sess);
+    const [ei, si] = inp.getAttribute('data-in-w').split('-').map(Number);
+    inp.addEventListener('focus', () => {
+      inp.dataset.prev = inp.value;
+      inp.placeholder = inp.value;
+      inp.value = '';
+    });
+    inp.addEventListener('input', () => {
+      const cleaned = inp.value.replace(/[^0-9.,]/g, '');
+      if (cleaned !== inp.value) inp.value = cleaned;
+      if (cleaned !== '') {
+        sess.exercises[ei].sets[si].weight = toStorageKg(cleaned, unit);
+        saveActiveSession(sess);
+      }
+    });
+    inp.addEventListener('blur', () => {
+      if (inp.value.trim() === '') {
+        inp.value = inp.dataset.prev || String(displayWeightNum(sess.exercises[ei].sets[si].weight, unit));
+      } else {
+        const kg = toStorageKg(inp.value, unit);
+        sess.exercises[ei].sets[si].weight = kg;
+        inp.value = String(displayWeightNum(kg, unit));
+        saveActiveSession(sess);
+      }
+      inp.placeholder = '';
     });
   });
   root.querySelectorAll('[data-in-r]').forEach((inp) => {
-    inp.addEventListener('change', async () => {
-      const [ei, si] = inp.getAttribute('data-in-r').split('-').map(Number);
-      sess.exercises[ei].sets[si].reps = Math.max(0, parseInt(inp.value, 10) || 0);
-      await saveActiveSession(sess);
+    const [ei, si] = inp.getAttribute('data-in-r').split('-').map(Number);
+    inp.addEventListener('focus', () => {
+      inp.dataset.prev = inp.value;
+      inp.placeholder = inp.value;
+      inp.value = '';
+    });
+    inp.addEventListener('input', () => {
+      const cleaned = inp.value.replace(/[^0-9]/g, '');
+      if (cleaned !== inp.value) inp.value = cleaned;
+      if (cleaned !== '') {
+        sess.exercises[ei].sets[si].reps = Math.max(0, parseInt(cleaned, 10) || 0);
+        saveActiveSession(sess);
+      }
+    });
+    inp.addEventListener('blur', () => {
+      if (inp.value.trim() === '') {
+        inp.value = inp.dataset.prev || String(sess.exercises[ei].sets[si].reps);
+      } else {
+        const r = Math.max(0, parseInt(inp.value, 10) || 0);
+        sess.exercises[ei].sets[si].reps = r;
+        inp.value = String(r);
+        saveActiveSession(sess);
+      }
+      inp.placeholder = '';
     });
   });
 
@@ -1166,7 +1206,7 @@ function openPlateCalculatorSheet(app, initialKg = 60) {
     <div class="form-grid-2">
       <div class="form-group">
         <label class="form-label">Zielgewicht (kg)</label>
-        <input id="pc-target" type="number" step="2.5" inputmode="decimal" class="form-input" value="${target}">
+        <input id="pc-target" type="number" step="1.25" inputmode="decimal" class="form-input" value="${target}">
       </div>
       <div class="form-group">
         <label class="form-label">Stange</label>

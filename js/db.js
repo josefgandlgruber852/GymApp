@@ -360,7 +360,7 @@ export function toStorageKg(val, unit = 'kg') {
 
 export function formatWeight(kg, unit = 'kg') {
   const v = displayWeightNum(kg, unit);
-  const str = Number.isInteger(v) ? String(v) : v.toFixed(1).replace(/\.0$/, '');
+  const str = Number.isInteger(v) ? String(v) : String(Math.round(v * 100) / 100).replace('.', ',');
   return `${str} ${unit}`;
 }
 
