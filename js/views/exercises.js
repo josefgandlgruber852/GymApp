@@ -139,7 +139,7 @@ export function renderExercisesView(app) {
         ${filtered.map((ex) => {
           const primaryStr = (ex.primaryMuscles || []).map((m) => MUSCLES[m]?.label || m).join(', ');
           return `
-            <button type="button" class="list-row tappable" data-ex-id="${escapeHtml(ex.id)}">
+            <button type="button" class="list-row tappable ex-row" data-ex-id="${escapeHtml(ex.id)}">
               ${exerciseThumbHtml(ex)}
               <div class="list-row-content">
                 <div class="list-row-title">${escapeHtml(ex.name)}</div>

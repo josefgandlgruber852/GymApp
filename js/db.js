@@ -153,12 +153,29 @@ export async function initDB() {
     await putMany('routines', SEED_ROUTINES);
     await setKV('settings', DEFAULT_SETTINGS);
     await setKV('seeded_v1', true);
+    await setKV('seeded_routines_v2', true);
   } else {
     // Ensure any newly added seed exercises are present without touching custom/edited ones
     const existing = await getAll('exercises');
     const existingIds = new Set(existing.map((e) => e.id));
     const missing = SEED_EXERCISES.filter((e) => !existingIds.has(e.id));
     if (missing.length > 0) await putMany('exercises', missing);
+
+    // One-time upgrade to the 4 tailored time-based routines
+    const migratedRoutines = await getKV('seeded_routines_v2');
+    if (!migratedRoutines) {
+      const curRoutines = await getAll('routines');
+      const curLogs = await getAll('logs');
+      const oldDefaultIds = new Set(['rt_push', 'rt_pull', 'rt_legs', 'rt_full']);
+      const loggedRoutineIds = new Set(curLogs.map((l) => l.routineId).filter(Boolean));
+      const kept = curRoutines.filter((r) => !oldDefaultIds.has(r.id) || loggedRoutineIds.has(r.id));
+      const keptIds = new Set(kept.map((r) => r.id));
+      const toAdd = SEED_ROUTINES.filter((r) => !keptIds.has(r.id));
+      const merged = [...toAdd, ...kept].map((r, idx) => ({ ...r, order: idx }));
+      await clearStore('routines');
+      await putMany('routines', merged);
+      await setKV('seeded_routines_v2', true);
+    }
   }
 }
 

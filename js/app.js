@@ -109,8 +109,11 @@ const app = {
     if (!sess || fullOpen) {
       bar.classList.add('hidden');
       bar.innerHTML = '';
+      this.els.main?.classList.remove('has-active-bar');
       return;
     }
+
+    this.els.main?.classList.add('has-active-bar');
 
     let done = 0, total = 0;
     (sess.exercises || []).forEach((ex) => {
@@ -169,6 +172,62 @@ async function boot() {
   });
 
   app.timer = new RestTimer(app.els.timerOverlay, () => !!app.state.settings.timerSound);
+
+  // Enable smooth touch-sliding on iOS .toggle switches & mouse-drag on horizontal strips
+  document.addEventListener('touchstart', (e) => {
+    const lbl = e.target.closest('label.toggle');
+    if (!lbl) return;
+    const inp = lbl.querySelector('input[type="checkbox"]');
+    if (!inp) return;
+    const startX = e.touches[0].clientX;
+    let moved = false;
+    const onMove = (ev) => {
+      const dx = ev.touches[0].clientX - startX;
+      if (Math.abs(dx) > 12) {
+        moved = true;
+        const next = dx > 0;
+        if (inp.checked !== next) {
+          inp.checked = next;
+          inp.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      }
+    };
+    const onEnd = () => {
+      window.removeEventListener('touchmove', onMove);
+      window.removeEventListener('touchend', onEnd);
+      if (moved) {
+        lbl.addEventListener('click', (ce) => ce.preventDefault(), { once: true });
+      }
+    };
+    window.addEventListener('touchmove', onMove, { passive: true });
+    window.addEventListener('touchend', onEnd);
+  }, { passive: true });
+
+  document.addEventListener('mousedown', (e) => {
+    const strip = e.target.closest('.chip-row, .workout-matrix');
+    if (!strip || e.button !== 0) return;
+    const startX = e.clientX;
+    const startLeft = strip.scrollLeft;
+    let dragged = false;
+    const onMove = (ev) => {
+      const dx = ev.clientX - startX;
+      if (Math.abs(dx) > 5) {
+        dragged = true;
+        strip.classList.add('dragging');
+        strip.scrollLeft = startLeft - dx;
+      }
+    };
+    const onUp = () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+      strip.classList.remove('dragging');
+      if (dragged) {
+        strip.addEventListener('click', (ce) => { ce.preventDefault(); ce.stopPropagation(); }, { capture: true, once: true });
+      }
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+  });
 
   // Bind 5-tab bar
   document.querySelectorAll('.tab-btn').forEach((btn) => {

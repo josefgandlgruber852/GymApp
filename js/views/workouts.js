@@ -288,7 +288,7 @@ export function openExercisePicker(app, onPick) {
         ${filtered.map((ex) => {
           const primary = (ex.primaryMuscles || []).map((m) => MUSCLES[m]?.label || m).join(', ');
           return `
-            <button type="button" class="list-row tappable" data-pick="${escapeHtml(ex.id)}">
+            <button type="button" class="list-row tappable ex-row" data-pick="${escapeHtml(ex.id)}">
               ${exerciseThumbHtml(ex)}
               <div class="list-row-content">
                 <div class="list-row-title">${escapeHtml(ex.name)}</div>
@@ -376,6 +376,8 @@ export function openRoutineEditor(app, existing) {
     listEl.innerHTML = draft.exercises.map((item, i) => {
       const exObj = exMap.get(item.exerciseId);
       const isSup = !!item.supersetGroup;
+      const lastPerf = getLastExercisePerformance(app.state.logs, item.exerciseId);
+      const latestW = lastPerf?.sets?.find((s) => s.type !== 'W')?.weight ?? lastPerf?.sets?.[0]?.weight ?? item.sets[0]?.weight ?? 0;
       return `
         <div class="card compact ${isSup ? 'superset' : ''}" style="${isSup ? 'border-left:3.5px solid var(--orange);' : ''}">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px;">
@@ -404,7 +406,7 @@ export function openRoutineEditor(app, existing) {
               <input type="number" class="form-input" style="padding:7px 9px;font-size:15px;" min="15" max="600" step="15" value="${item.rest || 90}" data-re-rest="${i}">
             </div>
           </div>
-          <div class="small muted" style="margin-top:6px;">Startgewicht: ${formatWeight(item.sets[0]?.weight || 0, unit)}</div>
+          <div class="small muted" style="margin-top:6px;">Aktuelles Gewicht (alle Pläne): <strong>${formatWeight(latestW, unit)}</strong></div>
         </div>
       `;
     }).join('');
@@ -1030,6 +1032,38 @@ async function finishActiveWorkout(app) {
   };
 
   await saveLog(log);
+
+  // Sync latest exercise weights/reps across ALL routines that share these exercises
+  const performedByEx = new Map();
+  log.exercises.forEach((ex) => {
+    if (ex.sets && ex.sets.length > 0) performedByEx.set(ex.exerciseId, ex.sets);
+  });
+  let routinesChanged = false;
+  const updatedRoutines = app.state.routines.map((rt) => {
+    let touched = false;
+    const nextEx = (rt.exercises || []).map((item) => {
+      const latestSets = performedByEx.get(item.exerciseId);
+      if (!latestSets) return item;
+      touched = true;
+      return {
+        ...item,
+        sets: latestSets.map((s) => ({
+          type: s.type || 'N',
+          reps: Number(s.reps) || 10,
+          weight: Number(s.weight) || 0
+        }))
+      };
+    });
+    if (touched) {
+      routinesChanged = true;
+      return { ...rt, exercises: nextEx };
+    }
+    return rt;
+  });
+  if (routinesChanged) {
+    await saveRoutines(updatedRoutines);
+  }
+
   app.timer.stop();
   app.state.activeSession = null;
   await saveActiveSession(null);

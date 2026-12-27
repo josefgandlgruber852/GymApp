@@ -118,6 +118,58 @@ export function openSheet({ title = '', subtitle = '', content, headerLeft = nul
   const entry = { backdrop, sheet, body, onClose };
   sheetStack.push(entry);
 
+  // Enable smooth iOS swipe-down-to-close on handle & header
+  let dragStartY = null;
+  let dragDeltaY = 0;
+  const onDragStart = (clientY) => {
+    dragStartY = clientY;
+    dragDeltaY = 0;
+    sheet.style.transition = 'none';
+  };
+  const onDragMove = (clientY) => {
+    if (dragStartY === null) return;
+    dragDeltaY = Math.max(0, clientY - dragStartY);
+    sheet.style.transform = `translateY(${dragDeltaY}px)`;
+  };
+  const onDragEnd = () => {
+    if (dragStartY === null) return;
+    const shouldClose = dragDeltaY > 85;
+    dragStartY = null;
+    sheet.style.transition = 'transform 180ms ease';
+    if (shouldClose) {
+      sheet.style.transform = 'translateY(100%)';
+      setTimeout(() => closeSheet(entry), 160);
+    } else {
+      sheet.style.transform = '';
+    }
+  };
+
+  [handle, header].forEach((zone) => {
+    zone.style.touchAction = 'none';
+    zone.addEventListener('touchstart', (e) => {
+      if (e.target.closest('button')) return;
+      onDragStart(e.touches[0].clientY);
+    }, { passive: true });
+    zone.addEventListener('touchmove', (e) => {
+      if (dragStartY !== null) onDragMove(e.touches[0].clientY);
+    }, { passive: true });
+    zone.addEventListener('touchend', onDragEnd);
+    zone.addEventListener('touchcancel', onDragEnd);
+
+    zone.addEventListener('mousedown', (e) => {
+      if (e.target.closest('button')) return;
+      onDragStart(e.clientY);
+      const mm = (ev) => onDragMove(ev.clientY);
+      const mu = () => {
+        window.removeEventListener('mousemove', mm);
+        window.removeEventListener('mouseup', mu);
+        onDragEnd();
+      };
+      window.addEventListener('mousemove', mm);
+      window.addEventListener('mouseup', mu);
+    });
+  });
+
   return {
     el: sheet,
     body,

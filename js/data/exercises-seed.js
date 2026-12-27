@@ -297,63 +297,69 @@ export const SEED_EXERCISES = [
 
 export const SEED_ROUTINES = [
   {
-    id: 'rt_push',
-    name: 'Push – Brust, Schulter, Trizeps',
-    color: '#0A84FF',
-    notes: 'Klassischer Push-Tag mit Fokus auf Progressive Overload.',
+    id: 'rt_lower',
+    name: 'Unterkörper',
+    color: '#FF9F0A',
+    notes: 'ca. 45 Min. · Fokus Beine, Gesäß & Waden.',
     order: 0,
     exercises: [
+      { exerciseId: 'lg_squat',      rest: 150, supersetGroup: null, sets: [{ type: 'W', reps: 8, weight: 50 }, { type: 'N', reps: 8, weight: 80 }, { type: 'N', reps: 8, weight: 80 }, { type: 'N', reps: 8, weight: 80 }] },
+      { exerciseId: 'lg_rdl_bb',     rest: 120, supersetGroup: null, sets: [{ type: 'N', reps: 10, weight: 65 }, { type: 'N', reps: 10, weight: 65 }, { type: 'N', reps: 10, weight: 65 }] },
+      { exerciseId: 'lg_leg_press',  rest: 120, supersetGroup: null, sets: [{ type: 'N', reps: 12, weight: 130 }, { type: 'N', reps: 12, weight: 130 }, { type: 'N', reps: 12, weight: 130 }] },
+      { exerciseId: 'lg_curl_sit',   rest: 75,  supersetGroup: null, sets: [{ type: 'N', reps: 12, weight: 45 }, { type: 'N', reps: 12, weight: 45 }, { type: 'N', reps: 12, weight: 45 }] },
+      { exerciseId: 'lg_leg_ext',    rest: 75,  supersetGroup: null, sets: [{ type: 'N', reps: 12, weight: 50 }, { type: 'N', reps: 12, weight: 50 }, { type: 'N', reps: 12, weight: 50 }] },
+      { exerciseId: 'lg_calf_stand', rest: 60,  supersetGroup: null, sets: [{ type: 'N', reps: 15, weight: 60 }, { type: 'N', reps: 15, weight: 60 }, { type: 'N', reps: 15, weight: 60 }] }
+    ]
+  },
+  {
+    id: 'rt_upper',
+    name: 'Oberkörper',
+    color: '#0A84FF',
+    notes: 'ca. 50 Min. · Kompletter Oberkörper (Brust, Rücken, Schultern, Arme).',
+    order: 1,
+    exercises: [
       { exerciseId: 'ch_bb_bench',   rest: 150, supersetGroup: null, sets: [{ type: 'W', reps: 10, weight: 40 }, { type: 'N', reps: 8, weight: 70 }, { type: 'N', reps: 8, weight: 70 }, { type: 'N', reps: 8, weight: 70 }] },
-      { exerciseId: 'ch_db_incline', rest: 120, supersetGroup: null, sets: [{ type: 'N', reps: 10, weight: 24 }, { type: 'N', reps: 10, weight: 24 }, { type: 'N', reps: 10, weight: 24 }] },
-      { exerciseId: 'ch_pec_deck',   rest: 75,  supersetGroup: null, sets: [{ type: 'N', reps: 12, weight: 50 }, { type: 'N', reps: 12, weight: 50 }, { type: 'D', reps: 12, weight: 45 }] },
-      { exerciseId: 'sh_db_press',   rest: 120, supersetGroup: null, sets: [{ type: 'N', reps: 10, weight: 20 }, { type: 'N', reps: 10, weight: 20 }, { type: 'N', reps: 10, weight: 20 }] },
-      { exerciseId: 'sh_lat_cable',  rest: 60,  supersetGroup: 'A',  sets: [{ type: 'N', reps: 15, weight: 7.5 }, { type: 'N', reps: 15, weight: 7.5 }, { type: 'N', reps: 15, weight: 7.5 }] },
+      { exerciseId: 'bk_lat_wide',   rest: 105, supersetGroup: null, sets: [{ type: 'N', reps: 10, weight: 60 }, { type: 'N', reps: 10, weight: 60 }, { type: 'N', reps: 10, weight: 60 }] },
+      { exerciseId: 'ch_db_incline', rest: 105, supersetGroup: null, sets: [{ type: 'N', reps: 10, weight: 24 }, { type: 'N', reps: 10, weight: 24 }, { type: 'N', reps: 10, weight: 24 }] },
+      { exerciseId: 'bk_cable_row',  rest: 90,  supersetGroup: null, sets: [{ type: 'N', reps: 10, weight: 55 }, { type: 'N', reps: 10, weight: 55 }, { type: 'N', reps: 10, weight: 55 }] },
+      { exerciseId: 'sh_db_press',   rest: 105, supersetGroup: null, sets: [{ type: 'N', reps: 10, weight: 20 }, { type: 'N', reps: 10, weight: 20 }, { type: 'N', reps: 10, weight: 20 }] },
+      { exerciseId: 'sh_lat_cable',  rest: 60,  supersetGroup: null, sets: [{ type: 'N', reps: 15, weight: 7.5 }, { type: 'N', reps: 15, weight: 7.5 }, { type: 'N', reps: 15, weight: 7.5 }] },
+      { exerciseId: 'bi_ez_curl',    rest: 60,  supersetGroup: 'A',  sets: [{ type: 'N', reps: 10, weight: 30 }, { type: 'N', reps: 10, weight: 30 }, { type: 'N', reps: 10, weight: 30 }] },
       { exerciseId: 'tr_push_rope',  rest: 75,  supersetGroup: 'A',  sets: [{ type: 'N', reps: 12, weight: 22.5 }, { type: 'N', reps: 12, weight: 22.5 }, { type: 'N', reps: 12, weight: 22.5 }] }
     ]
   },
   {
-    id: 'rt_pull',
-    name: 'Pull – Rücken & Bizeps',
+    id: 'rt_chest_back',
+    name: 'Brust + Rücken',
     color: '#30D158',
-    notes: 'Rücken-Tiefe, Breite und hintere Schulter.',
-    order: 1,
-    exercises: [
-      { exerciseId: 'bk_lat_wide',   rest: 105, supersetGroup: null, sets: [{ type: 'W', reps: 12, weight: 35 }, { type: 'N', reps: 10, weight: 60 }, { type: 'N', reps: 10, weight: 60 }, { type: 'N', reps: 10, weight: 60 }] },
-      { exerciseId: 'bk_cable_row',  rest: 90,  supersetGroup: null, sets: [{ type: 'N', reps: 10, weight: 55 }, { type: 'N', reps: 10, weight: 55 }, { type: 'N', reps: 10, weight: 55 }] },
-      { exerciseId: 'bk_db_row',     rest: 90,  supersetGroup: null, sets: [{ type: 'N', reps: 10, weight: 26 }, { type: 'N', reps: 10, weight: 26 }, { type: 'N', reps: 10, weight: 26 }] },
-      { exerciseId: 'sh_facepull',   rest: 75,  supersetGroup: null, sets: [{ type: 'N', reps: 15, weight: 20 }, { type: 'N', reps: 15, weight: 20 }, { type: 'N', reps: 15, weight: 20 }] },
-      { exerciseId: 'bi_ez_curl',    rest: 75,  supersetGroup: null, sets: [{ type: 'N', reps: 10, weight: 30 }, { type: 'N', reps: 10, weight: 30 }, { type: 'N', reps: 10, weight: 30 }] },
-      { exerciseId: 'bi_hammer',     rest: 60,  supersetGroup: null, sets: [{ type: 'N', reps: 12, weight: 14 }, { type: 'N', reps: 12, weight: 14 }] }
-    ]
-  },
-  {
-    id: 'rt_legs',
-    name: 'Beine & Core',
-    color: '#FF9F0A',
-    notes: 'Unterkörper-Kraft, Beinbeuger, Waden & Bauch.',
+    notes: 'ca. 45 Min. · Torso-Fokus mit Push/Pull-Balance.',
     order: 2,
     exercises: [
-      { exerciseId: 'lg_squat',      rest: 180, supersetGroup: null, sets: [{ type: 'W', reps: 8, weight: 50 }, { type: 'N', reps: 8, weight: 90 }, { type: 'N', reps: 8, weight: 90 }, { type: 'N', reps: 8, weight: 90 }] },
-      { exerciseId: 'lg_rdl_bb',     rest: 120, supersetGroup: null, sets: [{ type: 'N', reps: 10, weight: 70 }, { type: 'N', reps: 10, weight: 70 }, { type: 'N', reps: 10, weight: 70 }] },
-      { exerciseId: 'lg_leg_press',  rest: 120, supersetGroup: null, sets: [{ type: 'N', reps: 12, weight: 140 }, { type: 'N', reps: 12, weight: 140 }, { type: 'N', reps: 12, weight: 140 }] },
-      { exerciseId: 'lg_curl_sit',   rest: 75,  supersetGroup: null, sets: [{ type: 'N', reps: 12, weight: 45 }, { type: 'N', reps: 12, weight: 45 }, { type: 'N', reps: 12, weight: 45 }] },
-      { exerciseId: 'lg_calf_stand', rest: 60,  supersetGroup: null, sets: [{ type: 'N', reps: 15, weight: 60 }, { type: 'N', reps: 15, weight: 60 }, { type: 'N', reps: 15, weight: 60 }] },
-      { exerciseId: 'ab_cable_cr',   rest: 60,  supersetGroup: null, sets: [{ type: 'N', reps: 15, weight: 30 }, { type: 'N', reps: 15, weight: 30 }, { type: 'N', reps: 15, weight: 30 }] }
+      { exerciseId: 'ch_bb_bench',    rest: 150, supersetGroup: null, sets: [{ type: 'W', reps: 10, weight: 40 }, { type: 'N', reps: 8, weight: 70 }, { type: 'N', reps: 8, weight: 70 }, { type: 'N', reps: 8, weight: 70 }] },
+      { exerciseId: 'bk_lat_wide',    rest: 105, supersetGroup: null, sets: [{ type: 'N', reps: 10, weight: 60 }, { type: 'N', reps: 10, weight: 60 }, { type: 'N', reps: 10, weight: 60 }] },
+      { exerciseId: 'ch_db_incline',  rest: 105, supersetGroup: null, sets: [{ type: 'N', reps: 10, weight: 24 }, { type: 'N', reps: 10, weight: 24 }, { type: 'N', reps: 10, weight: 24 }] },
+      { exerciseId: 'bk_db_row',      rest: 90,  supersetGroup: null, sets: [{ type: 'N', reps: 10, weight: 26 }, { type: 'N', reps: 10, weight: 26 }, { type: 'N', reps: 10, weight: 26 }] },
+      { exerciseId: 'ch_pec_deck',    rest: 75,  supersetGroup: null, sets: [{ type: 'N', reps: 12, weight: 50 }, { type: 'N', reps: 12, weight: 50 }, { type: 'N', reps: 12, weight: 50 }] },
+      { exerciseId: 'bk_cable_row_w', rest: 90,  supersetGroup: null, sets: [{ type: 'N', reps: 12, weight: 50 }, { type: 'N', reps: 12, weight: 50 }, { type: 'N', reps: 12, weight: 50 }] },
+      { exerciseId: 'sh_facepull',    rest: 60,  supersetGroup: null, sets: [{ type: 'N', reps: 15, weight: 20 }, { type: 'N', reps: 15, weight: 20 }, { type: 'N', reps: 15, weight: 20 }] }
     ]
   },
   {
-    id: 'rt_full',
-    name: 'Ganzkörper (GK)',
+    id: 'rt_arms_sh_abs',
+    name: 'Arme, Schultern + Bauch',
     color: '#BF5AF2',
-    notes: 'Ideal für 2–3× Training pro Woche.',
+    notes: 'ca. 35 Min. · Kompakter Fokus auf Schultern, Arme & Core.',
     order: 3,
     exercises: [
-      { exerciseId: 'lg_leg_press',  rest: 120, supersetGroup: null, sets: [{ type: 'N', reps: 10, weight: 120 }, { type: 'N', reps: 10, weight: 120 }, { type: 'N', reps: 10, weight: 120 }] },
-      { exerciseId: 'ch_db_bench',   rest: 105, supersetGroup: null, sets: [{ type: 'N', reps: 10, weight: 24 }, { type: 'N', reps: 10, weight: 24 }, { type: 'N', reps: 10, weight: 24 }] },
-      { exerciseId: 'bk_lat_wide',   rest: 90,  supersetGroup: null, sets: [{ type: 'N', reps: 10, weight: 55 }, { type: 'N', reps: 10, weight: 55 }, { type: 'N', reps: 10, weight: 55 }] },
-      { exerciseId: 'sh_lat_db',     rest: 60,  supersetGroup: null, sets: [{ type: 'N', reps: 15, weight: 10 }, { type: 'N', reps: 15, weight: 10 }] },
-      { exerciseId: 'bk_hyperext',   rest: 60,  supersetGroup: null, sets: [{ type: 'N', reps: 12, weight: 10 }, { type: 'N', reps: 12, weight: 10 }] },
-      { exerciseId: 'ab_plank',      rest: 60,  supersetGroup: null, sets: [{ type: 'N', reps: 60, weight: 0 }, { type: 'N', reps: 60, weight: 0 }] }
+      { exerciseId: 'sh_db_press',  rest: 105, supersetGroup: null, sets: [{ type: 'N', reps: 10, weight: 20 }, { type: 'N', reps: 10, weight: 20 }, { type: 'N', reps: 10, weight: 20 }] },
+      { exerciseId: 'sh_lat_cable', rest: 60,  supersetGroup: null, sets: [{ type: 'N', reps: 15, weight: 7.5 }, { type: 'N', reps: 15, weight: 7.5 }, { type: 'N', reps: 15, weight: 7.5 }] },
+      { exerciseId: 'sh_rev_pec',   rest: 60,  supersetGroup: null, sets: [{ type: 'N', reps: 15, weight: 35 }, { type: 'N', reps: 15, weight: 35 }, { type: 'N', reps: 15, weight: 35 }] },
+      { exerciseId: 'bi_ez_curl',   rest: 60,  supersetGroup: 'A',  sets: [{ type: 'N', reps: 10, weight: 30 }, { type: 'N', reps: 10, weight: 30 }, { type: 'N', reps: 10, weight: 30 }] },
+      { exerciseId: 'tr_push_rope', rest: 75,  supersetGroup: 'A',  sets: [{ type: 'N', reps: 12, weight: 22.5 }, { type: 'N', reps: 12, weight: 22.5 }, { type: 'N', reps: 12, weight: 22.5 }] },
+      { exerciseId: 'bi_hammer',    rest: 60,  supersetGroup: 'B',  sets: [{ type: 'N', reps: 12, weight: 14 }, { type: 'N', reps: 12, weight: 14 }, { type: 'N', reps: 12, weight: 14 }] },
+      { exerciseId: 'tr_oh_rope',   rest: 75,  supersetGroup: 'B',  sets: [{ type: 'N', reps: 12, weight: 20 }, { type: 'N', reps: 12, weight: 20 }, { type: 'N', reps: 12, weight: 20 }] },
+      { exerciseId: 'ab_cable_cr',  rest: 60,  supersetGroup: null, sets: [{ type: 'N', reps: 15, weight: 30 }, { type: 'N', reps: 15, weight: 30 }, { type: 'N', reps: 15, weight: 30 }] },
+      { exerciseId: 'ab_leg_raise', rest: 60,  supersetGroup: null, sets: [{ type: 'N', reps: 12, weight: 0 }, { type: 'N', reps: 12, weight: 0 }, { type: 'N', reps: 12, weight: 0 }] }
     ]
   }
 ];
