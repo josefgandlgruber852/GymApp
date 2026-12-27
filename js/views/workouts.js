@@ -51,7 +51,7 @@ export function renderWorkoutsView(app) {
 
   app.setHeader({
     title: 'Workouts',
-    subtitle: 'LiftBook · Pro Features inklusive',
+    subtitle: 'Josefs Gymplan · Pro Features inklusive',
     right: (() => {
       const btn = document.createElement('button');
       btn.className = 'icon-btn primary';

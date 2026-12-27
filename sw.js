@@ -1,4 +1,4 @@
-const CACHE_NAME = 'liftbook-v8';
+const CACHE_NAME = 'liftbook-v9';
 
 const PRECACHE_ASSETS = [
   './',

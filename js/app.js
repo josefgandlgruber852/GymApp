@@ -173,7 +173,7 @@ async function boot() {
 
   app.timer = new RestTimer(app.els.timerOverlay, () => !!app.state.settings.timerSound);
 
-  // Enable smooth touch-sliding on iOS .toggle switches & mouse-drag on horizontal strips
+  // Enable smooth touch-sliding on iOS .toggle switches (non-passive so Safari doesn't hijack)
   document.addEventListener('touchstart', (e) => {
     const lbl = e.target.closest('label.toggle');
     if (!lbl) return;
@@ -183,7 +183,8 @@ async function boot() {
     let moved = false;
     const onMove = (ev) => {
       const dx = ev.touches[0].clientX - startX;
-      if (Math.abs(dx) > 12) {
+      if (Math.abs(dx) > 6) {
+        if (ev.cancelable) ev.preventDefault();
         moved = true;
         const next = dx > 0;
         if (inp.checked !== next) {
@@ -195,13 +196,86 @@ async function boot() {
     const onEnd = () => {
       window.removeEventListener('touchmove', onMove);
       window.removeEventListener('touchend', onEnd);
+      window.removeEventListener('touchcancel', onEnd);
       if (moved) {
         lbl.addEventListener('click', (ce) => ce.preventDefault(), { once: true });
       }
     };
-    window.addEventListener('touchmove', onMove, { passive: true });
+    window.addEventListener('touchmove', onMove, { passive: false });
     window.addEventListener('touchend', onEnd);
+    window.addEventListener('touchcancel', onEnd);
   }, { passive: true });
+
+  // Swipe left/right on main view to switch between the 5 tabs
+  const TAB_ORDER = ['workouts', 'exercises', 'history', 'measurements', 'settings'];
+  let swStartX = null;
+  let swStartY = null;
+  let swStartTime = 0;
+  let swActive = false;
+  let swDeltaX = 0;
+
+  const canStartTabSwipe = (target) => {
+    if (document.getElementById('modal-root')?.children.length > 0) return false;
+    if (!app.els.activeWorkoutRoot.classList.contains('hidden')) return false;
+    if (target.closest('.chip-row, .workout-matrix, label.toggle, input, select, textarea, [data-no-tab-swipe]')) return false;
+    return true;
+  };
+
+  app.els.main.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1 || !canStartTabSwipe(e.target)) {
+      swStartX = null;
+      return;
+    }
+    swStartX = e.touches[0].clientX;
+    swStartY = e.touches[0].clientY;
+    swStartTime = Date.now();
+    swActive = false;
+    swDeltaX = 0;
+  }, { passive: true });
+
+  app.els.main.addEventListener('touchmove', (e) => {
+    if (swStartX === null) return;
+    const dx = e.touches[0].clientX - swStartX;
+    const dy = e.touches[0].clientY - swStartY;
+    if (!swActive) {
+      if (Math.abs(dx) > 18 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        swActive = true;
+        app.els.main.style.transition = 'none';
+      } else if (Math.abs(dy) > 14) {
+        swStartX = null;
+        return;
+      } else {
+        return;
+      }
+    }
+    if (e.cancelable) e.preventDefault();
+    swDeltaX = dx;
+    app.els.main.style.transform = `translateX(${Math.max(-90, Math.min(90, dx * 0.35))}px)`;
+  }, { passive: false });
+
+  const finishTabSwipe = () => {
+    if (swStartX === null) return;
+    const dx = swDeltaX;
+    const elapsed = Math.max(1, Date.now() - swStartTime);
+    const wasActive = swActive;
+    swStartX = null;
+    swStartY = null;
+    swActive = false;
+    swDeltaX = 0;
+    if (!wasActive) return;
+
+    app.els.main.style.transition = 'transform 160ms ease';
+    app.els.main.style.transform = '';
+    const idx = TAB_ORDER.indexOf(app.currentTab);
+    const isFlick = Math.abs(dx) > 36 && elapsed < 260;
+    if ((dx < -55 || (isFlick && dx < 0)) && idx < TAB_ORDER.length - 1) {
+      app.switchTab(TAB_ORDER[idx + 1]);
+    } else if ((dx > 55 || (isFlick && dx > 0)) && idx > 0) {
+      app.switchTab(TAB_ORDER[idx - 1]);
+    }
+  };
+  app.els.main.addEventListener('touchend', finishTabSwipe);
+  app.els.main.addEventListener('touchcancel', finishTabSwipe);
 
   document.addEventListener('mousedown', (e) => {
     const strip = e.target.closest('.chip-row, .workout-matrix');

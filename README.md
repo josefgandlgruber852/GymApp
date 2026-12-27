@@ -1,4 +1,4 @@
-# LiftBook – Gym Tracker (iOS PWA)
+# Josefs Gymplan (iOS PWA)
 
 Eine kostenlose, 100 % offline-fähige **iOS Progressive Web App**, inspiriert von **GymBook Pro/Platinum** – inklusive deutlich größerer vorinstallierter Übungsbibliothek (**186 Übungen**) und **unbegrenzt vielen eigenen Übungen** ohne Abo oder Paywall.
 

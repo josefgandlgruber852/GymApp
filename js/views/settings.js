@@ -70,7 +70,7 @@ async function saveBackupToFilesOrDownload(filename, jsonString) {
     const file = new File([jsonString], filename, { type: 'application/json' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share({
-        title: 'LiftBook Backup',
+        title: 'Josefs Gymplan Backup',
         text: 'Sichere diese Datei in iCloud Drive / Dateien.',
         files: [file]
       });
@@ -89,7 +89,7 @@ async function saveBackupToFilesOrDownload(filename, jsonString) {
 export async function renderSettingsView(app) {
   app.setHeader({
     title: 'Mehr & Backup',
-    subtitle: 'LiftBook v1.5 · Supabase'
+    subtitle: 'Josefs Gymplan v1.6 · Supabase'
   });
 
   const [sbCfg, cloudCfg, lastBackupAt] = await Promise.all([
@@ -534,14 +534,14 @@ export async function renderSettingsView(app) {
   main.querySelector('#st-icloud-backup').addEventListener('click', async () => {
     const data = await exportAllJSON();
     const date = new Date().toISOString().slice(0, 10);
-    await saveBackupToFilesOrDownload(`liftbook-backup-${date}.json`, JSON.stringify(data, null, 2));
+    await saveBackupToFilesOrDownload(`josefs-gymplan-backup-${date}.json`, JSON.stringify(data, null, 2));
     renderSettingsView(app);
   });
 
   main.querySelector('#st-exp-json').addEventListener('click', async () => {
     const data = await exportAllJSON();
     const date = new Date().toISOString().slice(0, 10);
-    triggerFileDownload(`liftbook-backup-${date}.json`, JSON.stringify(data, null, 2), 'application/json');
+    triggerFileDownload(`josefs-gymplan-backup-${date}.json`, JSON.stringify(data, null, 2), 'application/json');
     await setLastBackupAt(Date.now());
     showToast('JSON-Backup heruntergeladen');
     renderSettingsView(app);
@@ -568,7 +568,7 @@ export async function renderSettingsView(app) {
   main.querySelector('#st-exp-csv').addEventListener('click', async () => {
     const csv = await exportLogsCSV();
     const date = new Date().toISOString().slice(0, 10);
-    triggerFileDownload(`liftbook-workouts-${date}.csv`, csv, 'text/csv;charset=utf-8');
+    triggerFileDownload(`josefs-gymplan-workouts-${date}.csv`, csv, 'text/csv;charset=utf-8');
     showToast('CSV-Export heruntergeladen');
   });
 
