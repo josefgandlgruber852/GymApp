@@ -22,5 +22,12 @@ Nach dem Aktivieren von GitHub Pages erreichbar unter:
 - **Körpermaße:** Gewicht, KFA % und Umfänge mit Verlaufs-Diagrammen.
 - **Cloud-Sync (kostenlos) & Backup:** Optional automatische Sicherung in deinem **privaten GitHub-Gist** (schützt bei iPhone-Reset oder Gerätewechsel), iOS-Teilen-Backup direkt in **iCloud Drive / Dateien**, komplettes **JSON-Backup/Restore** und **CSV-Export** (Excel/Numbers).
 
-## Datenschutz & Schutz bei iPhone-Reset
-Ohne Cloud liegen alle Daten **lokal auf deinem Gerät** (IndexedDB). Über **Mehr → Cloud-Sync** kannst du einmalig einen kostenlosen GitHub-Token (Scope `gist`) hinterlegen – dann sichert LiftBook alle Trainings, eigenen Übungen und Körpermaße automatisch in einem **privaten GitHub-Gist**, den du nach einem iPhone-Reset sofort wiederherstellen kannst. Alternativ speicherst du per 1-Klick ein JSON-Backup in **iCloud Drive**. Es gibt kein Pflicht-Konto, keine Tracker und keine externen CDNs.
+## Datenschutz, Cloud-Datenbank & Schutz bei iPhone-Reset
+Ohne Cloud liegen alle Daten **lokal auf deinem Gerät** (IndexedDB). Damit nach einem iPhone-Reset nichts verloren geht, unterstützt LiftBook **kostenlos**:
+1. **Supabase PostgreSQL (Empfohlen, E-Mail + Passwort Login):**
+   - Erstelle ein kostenloses Projekt auf [supabase.com](https://supabase.com) (z. B. Region **Frankfurt / EU** für DSGVO).
+   - Öffne den **SQL Editor** und führe einmalig den Inhalt von `supabase/schema.sql` aus (erstellt alle Tabellen mit strikter **Row Level Security**, sodass niemand fremde Daten sehen oder ändern kann).
+   - Kopiere unter **Settings → API** die **Project URL** und den **anon / publishable Key** in die App unter **Mehr → Cloud-Datenbank · Supabase** und melde dich mit E-Mail + Passwort an.
+   - *(Es liegen niemals Secrets oder Passwörter im GitHub-Repository!)*
+2. **iCloud Drive / Dateien-Backup** (1-Klick JSON-Sicherung über das iOS Teilen-Menü).
+3. **Optional: Privater GitHub-Gist Cloud-Sync** (als Alternative unter *Mehr* einklappbar).

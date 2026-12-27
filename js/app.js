@@ -21,6 +21,7 @@ import { renderHistoryView } from './views/history.js';
 import { renderMeasurementsView } from './views/measurements.js';
 import { renderSettingsView } from './views/settings.js';
 import { scheduleAutoSync, flushPendingSync } from './cloud-sync.js';
+import { scheduleSupabaseAutoSync, flushSupabasePendingSync } from './supabase-sync.js';
 
 const app = {
   currentTab: 'workouts',
@@ -58,6 +59,7 @@ const app = {
   },
 
   notifyDataChanged() {
+    scheduleSupabaseAutoSync(this);
     scheduleAutoSync(this);
   },
 
@@ -183,7 +185,11 @@ async function boot() {
   }
 
   // Sync any offline changes whenever connection returns
-  window.addEventListener('online', () => flushPendingSync(app));
+  window.addEventListener('online', () => {
+    flushSupabasePendingSync(app);
+    flushPendingSync(app);
+  });
+  flushSupabasePendingSync(app);
   flushPendingSync(app);
 }
 

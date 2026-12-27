@@ -217,6 +217,12 @@ export async function saveCloudConfig(cfg) {
   return setKV('cloudConfig', cfg);
 }
 
+export const getSupabaseConfig = () => getKV('supabaseConfig');
+export async function saveSupabaseConfig(cfg) {
+  if (cfg === null) return removeItem('kv', 'supabaseConfig');
+  return setKV('supabaseConfig', cfg);
+}
+
 export const getLastBackupAt = () => getKV('lastBackupAt');
 export const setLastBackupAt = (ts) => setKV('lastBackupAt', ts);
 

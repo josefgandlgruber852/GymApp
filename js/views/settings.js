@@ -1,5 +1,5 @@
 /* =========================================================
-   LiftBook – Settings, Themes, iOS Install, Cloud-Sync & Backup
+   LiftBook – Settings, Themes, iOS Install, Supabase DB & Backup
    ========================================================= */
 
 import {
@@ -12,9 +12,19 @@ import {
   resetAllData,
   getCloudConfig,
   saveCloudConfig,
+  getSupabaseConfig,
+  saveSupabaseConfig,
   getLastBackupAt,
   setLastBackupAt
 } from '../db.js';
+import {
+  signUpSupabase,
+  signInSupabase,
+  signOutSupabase,
+  checkRemoteSupabaseSummary,
+  pushAllToSupabase,
+  pullAllFromSupabase
+} from '../supabase-sync.js';
 import {
   connectGitHubSync,
   createCloudGist,
@@ -69,7 +79,6 @@ async function saveBackupToFilesOrDownload(filename, jsonString) {
     }
   } catch (err) {
     if (err && err.name === 'AbortError') return;
-    // fall through to standard download
   }
   triggerFileDownload(filename, jsonString, 'application/json');
   await setLastBackupAt(Date.now());
@@ -79,10 +88,11 @@ async function saveBackupToFilesOrDownload(filename, jsonString) {
 export async function renderSettingsView(app) {
   app.setHeader({
     title: 'Mehr & Backup',
-    subtitle: 'LiftBook v1.1 · Offline & Cloud-bereit'
+    subtitle: 'LiftBook v1.2 · Supabase & Offline'
   });
 
-  const [cloudCfg, lastBackupAt] = await Promise.all([
+  const [sbCfg, cloudCfg, lastBackupAt] = await Promise.all([
+    getSupabaseConfig(),
     getCloudConfig(),
     getLastBackupAt()
   ]);
@@ -90,7 +100,8 @@ export async function renderSettingsView(app) {
   const s = app.state.settings;
   const standalone = isStandalonePWA();
   const main = app.els.main;
-  const isConnected = !!(cloudCfg && cloudCfg.token && cloudCfg.gistId);
+  const sbConnected = !!(sbCfg && sbCfg.url && sbCfg.refreshToken);
+  const gistConnected = !!(cloudCfg && cloudCfg.token && cloudCfg.gistId);
 
   main.innerHTML = `
     ${!standalone ? `
@@ -102,62 +113,72 @@ export async function renderSettingsView(app) {
         <ol class="install-steps">
           <li>Öffne diese Seite auf dem iPhone in <strong>Safari</strong>.</li>
           <li>Tippe unten auf das <strong>Teilen-Symbol</strong> (Quadrat mit Pfeil).</li>
-          <li>Wähle <strong>„Zum Home-Bildschirm“</strong> → eigenes Icon, Vollbild, 100 % offline & kostenlos!</li>
+          <li>Wähle <strong>„Zum Home-Bildschirm“</strong> → eigenes Icon, Vollbild, 100 % offline &amp; kostenlos!</li>
         </ol>
       </div>
     ` : ''}
 
-    <div class="section-header"><h3 class="section-title">Cloud-Sync (Schutz bei iPhone-Reset)</h3></div>
+    <div class="section-header"><h3 class="section-title">Cloud-Datenbank · Supabase (Empfohlen)</h3></div>
     <div class="card cloud-card">
-      ${isConnected ? `
+      ${sbConnected ? `
         <div class="cloud-status-row">
-          <div style="font-size:14px;font-weight:700;">
-            <span class="cloud-dot ${cloudCfg.pendingSync ? 'pending' : ''}"></span>
-            Verbunden: @${escapeHtml(cloudCfg.username || 'GitHub')}
+          <div style="font-size:14px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+            <span class="cloud-dot ${sbCfg.pendingSync ? 'pending' : ''}"></span>
+            ${escapeHtml(sbCfg.email || 'Angemeldet')}
           </div>
-          <span class="badge ${cloudCfg.pendingSync ? 'orange' : 'green'}">${cloudCfg.pendingSync ? 'Ausstehend' : 'Aktiv'}</span>
+          <span class="badge ${sbCfg.pendingSync ? 'orange' : 'green'}">${sbCfg.pendingSync ? 'Ausstehend' : 'Sync aktiv'}</span>
         </div>
         <div class="small muted" style="line-height:1.45;margin-bottom:10px;">
-          Deine Trainings, eigenen Übungen & Körpermaße werden automatisch in einem <strong>privaten GitHub-Gist</strong> gesichert.<br>
-          Zuletzt synchronisiert: <strong>${formatTs(cloudCfg.lastSyncedAt)}</strong>
-          ${cloudCfg.lastSummary ? `<br>${escapeHtml(cloudCfg.lastSummary)}` : ''}
+          Alle Trainings, eigenen Übungen (inkl. Fotos), Pläne &amp; Körpermaße werden verschlüsselt in deiner eigenen <strong>Supabase PostgreSQL-Datenbank</strong> mit <strong>Row Level Security (RLS)</strong> gesichert.<br>
+          Zuletzt synchronisiert: <strong>${formatTs(sbCfg.lastSyncedAt)}</strong>
+          ${sbCfg.lastSummary ? `<br>${escapeHtml(sbCfg.lastSummary)}` : ''}
         </div>
         <div class="list-row" style="padding:8px 0 10px;border-top:0.5px solid var(--separator);border-bottom:0.5px solid var(--separator);margin-bottom:10px;">
           <div class="list-row-content">
             <div class="list-row-title" style="font-size:14px;">Auto-Sync nach Änderungen</div>
-            <div class="list-row-sub">Sichert im Hintergrund bei Internetverbindung</div>
+            <div class="list-row-sub">Läuft automatisch im Hintergrund (offline-fähig)</div>
           </div>
           <label class="toggle">
-            <input type="checkbox" id="cl-auto" ${cloudCfg.autoSync !== false ? 'checked' : ''}>
+            <input type="checkbox" id="sb-auto" ${sbCfg.autoSync !== false ? 'checked' : ''}>
             <span class="toggle-slider"></span>
           </label>
         </div>
         <div class="btn-row">
-          <button type="button" class="btn btn-primary btn-sm" id="cl-push">${icons.upload} Jetzt sichern</button>
-          <button type="button" class="btn btn-secondary btn-sm" id="cl-pull">${icons.download} Aus Cloud laden</button>
+          <button type="button" class="btn btn-primary btn-sm" id="sb-push">${icons.upload} Jetzt sichern</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="sb-pull">${icons.download} Aus Cloud laden</button>
         </div>
-        <button type="button" class="text-btn danger" id="cl-disconnect" style="display:block;margin:8px auto 0;font-size:13px;">Cloud-Verbindung trennen</button>
+        <button type="button" class="text-btn danger" id="sb-logout" style="display:block;margin:8px auto 0;font-size:13px;">Abmelden</button>
       ` : `
         <div class="cloud-status-row">
           <div style="font-size:14px;font-weight:700;">
             <span class="cloud-dot off"></span>
-            Aktuell nur lokal gespeichert
+            Eigene Cloud-Datenbank verbinden
           </div>
-          <span class="badge">0 € Cloud</span>
+          <span class="badge green">0 € · DSGVO</span>
         </div>
         <p class="small muted" style="margin:0 0 10px;line-height:1.45;">
-          Ohne Cloud liegen alle Daten <strong>nur lokal auf diesem iPhone</strong> (IndexedDB). Wird das iPhone zurückgesetzt oder Safari-Daten gelöscht, wären sie weg.<br>
-          Verbinde einmalig einen kostenlosen <strong>privaten GitHub-Gist</strong>, damit alles automatisch im Hintergrund gesichert wird:
+          Mit <strong>Supabase (PostgreSQL, Server in Frankfurt/EU)</strong> überleben alle Daten jeden iPhone-Reset: Einfach nach der Wiederherstellung mit <strong>E-Mail + Passwort</strong> anmelden.
         </p>
-        <a href="https://github.com/settings/tokens/new?scopes=gist&description=LiftBook+Sync" target="_blank" rel="noopener noreferrer" class="btn btn-soft btn-block btn-sm" style="margin-bottom:10px;text-decoration:none;">
-          1. GitHub-Token erstellen (Scope „gist“)
-        </a>
-        <div class="form-group" style="margin-bottom:8px;">
-          <input id="cl-token-input" type="password" class="form-input" placeholder="2. Token hier einfügen (ghp_...)" autocomplete="off" style="font-size:15px;">
+        <div class="form-group" style="margin-bottom:7px;">
+          <input id="sb-url" type="url" class="form-input" placeholder="Project URL (https://xxx.supabase.co)" value="${escapeHtml(sbCfg?.url || '')}" autocomplete="off" style="font-size:15px;">
         </div>
-        <button type="button" class="btn btn-primary btn-block btn-sm" id="cl-connect">${icons.link} Verbinden &amp; Prüfen</button>
-        <p class="small subtle" style="margin:8px 0 0;line-height:1.35;">
-          Der Token bleibt ausschließlich lokal auf deinem Gerät und wird niemals im Backup oder im Code gespeichert.
+        <div class="form-group" style="margin-bottom:7px;">
+          <input id="sb-key" type="password" class="form-input" placeholder="anon / publishable Key" value="${escapeHtml(sbCfg?.anonKey || '')}" autocomplete="off" style="font-size:15px;">
+        </div>
+        <div class="form-group" style="margin-bottom:7px;">
+          <input id="sb-email" type="email" class="form-input" placeholder="E-Mail-Adresse" autocomplete="email" style="font-size:15px;">
+        </div>
+        <div class="form-group" style="margin-bottom:10px;">
+          <input id="sb-pass" type="password" class="form-input" placeholder="Passwort (mind. 6 Zeichen)" autocomplete="current-password" style="font-size:15px;">
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary btn-sm" id="sb-login">Anmelden</button>
+          <button type="button" class="btn btn-soft btn-sm" id="sb-signup">Konto erstellen</button>
+        </div>
+        <p class="small subtle" style="margin:8px 0 0;line-height:1.4;">
+          1. Kostenloses Projekt in <strong>supabase.com</strong> (Region Frankfurt) erstellen.<br>
+          2. Einmalig <code>supabase/schema.sql</code> im SQL Editor ausführen.<br>
+          3. URL &amp; <code>anon</code> Key hier einfügen – <strong>keine Secrets auf GitHub!</strong>
         </p>
       `}
     </div>
@@ -180,12 +201,12 @@ export async function renderSettingsView(app) {
       </div>
     </div>
 
-    <div class="section-header"><h3 class="section-title">Training & Timer+</h3></div>
+    <div class="section-header"><h3 class="section-title">Training &amp; Timer+</h3></div>
     <div class="inset-group">
       <div class="list-row">
         <div class="list-row-content">
           <div class="list-row-title">Gewichtseinheit</div>
-          <div class="list-row-sub">Gilt für alle Übungen & Diagramme</div>
+          <div class="list-row-sub">Gilt für alle Übungen &amp; Diagramme</div>
         </div>
         <select id="st-unit" class="form-select" style="width:auto;padding:6px 10px;">
           <option value="kg" ${s.unit === 'kg' ? 'selected' : ''}>kg</option>
@@ -213,7 +234,7 @@ export async function renderSettingsView(app) {
       <div class="list-row">
         <div class="list-row-content">
           <div class="list-row-title">Timer+ Signalton</div>
-          <div class="list-row-sub">Ton & Vibration nach Ablauf</div>
+          <div class="list-row-sub">Ton &amp; Vibration nach Ablauf</div>
         </div>
         <label class="toggle">
           <input type="checkbox" id="st-sound" ${s.timerSound ? 'checked' : ''}>
@@ -276,6 +297,30 @@ export async function renderSettingsView(app) {
       </button>
     </div>
 
+    <details class="card" style="padding:10px 14px;" ${gistConnected ? 'open' : ''}>
+      <summary style="font-size:13px;font-weight:700;color:var(--text-secondary);cursor:pointer;">
+        Alternative: GitHub-Gist Cloud-Sync ${gistConnected ? '(Aktiv)' : '(Optional)'}
+      </summary>
+      <div style="margin-top:10px;">
+        ${gistConnected ? `
+          <div class="small muted" style="margin-bottom:8px;">
+            Verbunden: <strong>@${escapeHtml(cloudCfg.username || 'GitHub')}</strong> · Zuletzt: ${formatTs(cloudCfg.lastSyncedAt)}
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary btn-sm" id="cl-push">${icons.upload} Sichern</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="cl-pull">${icons.download} Laden</button>
+          </div>
+          <button type="button" class="text-btn danger" id="cl-disconnect" style="display:block;margin:6px auto 0;font-size:13px;">Trennen</button>
+        ` : `
+          <a href="https://github.com/settings/tokens/new?scopes=gist&description=LiftBook+Sync" target="_blank" rel="noopener noreferrer" class="btn btn-soft btn-block btn-sm" style="margin-bottom:8px;text-decoration:none;">
+            GitHub-Token erstellen (Scope „gist“)
+          </a>
+          <input id="cl-token-input" type="password" class="form-input" placeholder="Token hier einfügen (ghp_...)" autocomplete="off" style="font-size:15px;margin-bottom:8px;">
+          <button type="button" class="btn btn-secondary btn-block btn-sm" id="cl-connect">${icons.link} Verbinden &amp; Prüfen</button>
+        `}
+      </div>
+    </details>
+
     <div class="inset-group">
       <button type="button" class="list-row tappable" id="st-reset" style="color:var(--red);">
         <span style="display:inline-flex;width:20px;height:20px;">${icons.trash}</span>
@@ -287,21 +332,116 @@ export async function renderSettingsView(app) {
     </div>
 
     <p class="small subtle" style="text-align:center;margin:12px 0 8px;">
-      Lokal gespeichert in IndexedDB · Mit Cloud-Sync oder iCloud Drive Backup vor jedem iPhone-Reset geschützt.
+      Lokal gespeichert in IndexedDB · Mit Supabase Cloud-Datenbank oder iCloud Drive Backup vor jedem iPhone-Reset geschützt.
     </p>
   `;
 
-  // Cloud Sync handlers
-  if (isConnected) {
-    main.querySelector('#cl-auto').addEventListener('change', async (e) => {
-      await saveCloudConfig({ ...cloudCfg, autoSync: e.target.checked });
-      showToast(e.target.checked ? 'Auto-Sync aktiviert' : 'Auto-Sync pausiert');
+  // ---------- Supabase Auth & Sync Handlers ----------
+  const handlePostAuth = async (cfg) => {
+    await saveSupabaseConfig(cfg);
+    try {
+      const remote = await checkRemoteSupabaseSummary(cfg);
+      if (remote.total > 0) {
+        const restore = await confirmDialog(
+          'Cloud-Daten gefunden!',
+          `In deiner Supabase-Datenbank liegen bereits Daten (${remote.summary}). Möchtest du sie wiederherstellen oder deine lokalen Daten hochladen?`,
+          'Wiederherstellen',
+          false,
+          'Lokal hochladen'
+        );
+        if (restore) {
+          await pullAllFromSupabase(app, { silent: false });
+        } else {
+          await pushAllToSupabase(app, { silent: false });
+        }
+      } else {
+        await pushAllToSupabase(app, { silent: false });
+      }
+      renderSettingsView(app);
+    } catch (err) {
+      showToast(`Hinweis: ${err.message}`);
+      renderSettingsView(app);
+    }
+  };
+
+  if (sbConnected) {
+    main.querySelector('#sb-auto').addEventListener('change', async (e) => {
+      await saveSupabaseConfig({ ...sbCfg, autoSync: e.target.checked });
+      showToast(e.target.checked ? 'Supabase Auto-Sync aktiv' : 'Auto-Sync pausiert');
     });
-    main.querySelector('#cl-push').addEventListener('click', async () => {
+    main.querySelector('#sb-push').addEventListener('click', async () => {
+      await pushAllToSupabase(app, { silent: false });
+      renderSettingsView(app);
+    });
+    main.querySelector('#sb-pull').addEventListener('click', async () => {
+      const ok = await confirmDialog('Aus Supabase laden?', 'Lokale Daten werden durch den Stand deiner Cloud-Datenbank ersetzt.', 'Laden', false);
+      if (!ok) return;
+      try {
+        await pullAllFromSupabase(app, { silent: false });
+        renderSettingsView(app);
+      } catch (err) {
+        showToast(`Fehler: ${err.message}`);
+      }
+    });
+    main.querySelector('#sb-logout').addEventListener('click', async () => {
+      const ok = await confirmDialog('Abmelden?', 'Deine Daten bleiben sicher in Supabase gespeichert. Auf diesem Gerät wird nur die Sitzung beendet.', 'Abmelden', true);
+      if (!ok) return;
+      await signOutSupabase();
+      showToast('Erfolgreich abgemeldet');
+      renderSettingsView(app);
+    });
+  } else {
+    main.querySelector('#sb-login')?.addEventListener('click', async () => {
+      const btn = main.querySelector('#sb-login');
+      const url = main.querySelector('#sb-url').value.trim();
+      const key = main.querySelector('#sb-key').value.trim();
+      const email = main.querySelector('#sb-email').value.trim();
+      const pass = main.querySelector('#sb-pass').value;
+      btn.disabled = true;
+      btn.textContent = 'Anmelden...';
+      try {
+        const cfg = await signInSupabase(url, key, email, pass);
+        await handlePostAuth(cfg);
+      } catch (err) {
+        showToast(`Fehler: ${err.message}`);
+        btn.disabled = false;
+        btn.textContent = 'Anmelden';
+      }
+    });
+
+    main.querySelector('#sb-signup')?.addEventListener('click', async () => {
+      const btn = main.querySelector('#sb-signup');
+      const url = main.querySelector('#sb-url').value.trim();
+      const key = main.querySelector('#sb-key').value.trim();
+      const email = main.querySelector('#sb-email').value.trim();
+      const pass = main.querySelector('#sb-pass').value;
+      btn.disabled = true;
+      btn.textContent = 'Erstelle...';
+      try {
+        const res = await signUpSupabase(url, key, email, pass);
+        if (res.needsConfirmation) {
+          await saveSupabaseConfig({ url: res.url, anonKey: res.anonKey, email: res.email });
+          showToast('Bestätigungs-E-Mail gesendet! Danach bitte anmelden.', 4500);
+          btn.disabled = false;
+          btn.textContent = 'Konto erstellen';
+          return;
+        }
+        await handlePostAuth(res.config);
+      } catch (err) {
+        showToast(`Fehler: ${err.message}`);
+        btn.disabled = false;
+        btn.textContent = 'Konto erstellen';
+      }
+    });
+  }
+
+  // ---------- Optional GitHub Gist Handlers ----------
+  if (gistConnected) {
+    main.querySelector('#cl-push')?.addEventListener('click', async () => {
       await pushToCloud(app, { silent: false });
       renderSettingsView(app);
     });
-    main.querySelector('#cl-pull').addEventListener('click', async () => {
+    main.querySelector('#cl-pull')?.addEventListener('click', async () => {
       const ok = await confirmDialog('Aus Cloud laden?', 'Lokale Daten werden durch dein letztes GitHub-Cloud-Backup ersetzt.', 'Laden', false);
       if (!ok) return;
       try {
@@ -311,11 +451,11 @@ export async function renderSettingsView(app) {
         showToast(`Fehler: ${err.message}`);
       }
     });
-    main.querySelector('#cl-disconnect').addEventListener('click', async () => {
-      const ok = await confirmDialog('Cloud-Sync trennen?', 'Dein Backup bleibt im privaten GitHub-Gist erhalten. Nur die Verbindung auf diesem Gerät wird entfernt.', 'Trennen', true);
+    main.querySelector('#cl-disconnect')?.addEventListener('click', async () => {
+      const ok = await confirmDialog('Cloud-Sync trennen?', 'Dein Backup bleibt im privaten GitHub-Gist erhalten.', 'Trennen', true);
       if (!ok) return;
       await saveCloudConfig(null);
-      showToast('Cloud-Sync getrennt');
+      showToast('GitHub-Sync getrennt');
       renderSettingsView(app);
     });
   } else {
@@ -327,43 +467,30 @@ export async function renderSettingsView(app) {
         return;
       }
       btn.disabled = true;
-      btn.textContent = 'Prüfe Verbindung...';
+      btn.textContent = 'Prüfe...';
       try {
         const { username, existingGist } = await connectGitHubSync(token);
         if (existingGist) {
           const restore = await confirmDialog(
             'Cloud-Backup gefunden!',
-            `Auf @${username} liegt bereits ein Backup (${existingGist.summary}). Möchtest du es wiederherstellen oder deine aktuellen Daten hochladen?`,
+            `Auf @${username} liegt bereits ein Backup (${existingGist.summary}). Wiederherstellen oder lokal hochladen?`,
             'Wiederherstellen',
             false,
             'Lokal hochladen'
           );
           await saveCloudConfig({
-            token,
-            username,
-            gistId: existingGist.id,
-            autoSync: true,
-            lastSyncedAt: Date.now(),
-            lastSyncStatus: 'ok',
-            pendingSync: false,
+            token, username, gistId: existingGist.id, autoSync: true,
+            lastSyncedAt: Date.now(), lastSyncStatus: 'ok', pendingSync: false,
             lastSummary: existingGist.summary
           });
-          if (restore) {
-            await pullFromCloud(app, { silent: false });
-          } else {
-            await pushToCloud(app, { silent: false });
-          }
+          if (restore) await pullFromCloud(app, { silent: false });
+          else await pushToCloud(app, { silent: false });
         } else {
           const payload = await exportAllJSON();
           const created = await createCloudGist(token, payload);
           await saveCloudConfig({
-            token,
-            username,
-            gistId: created.id,
-            autoSync: true,
-            lastSyncedAt: Date.now(),
-            lastSyncStatus: 'ok',
-            pendingSync: false
+            token, username, gistId: created.id, autoSync: true,
+            lastSyncedAt: Date.now(), lastSyncStatus: 'ok', pendingSync: false
           });
           showToast('☁️ Privates Cloud-Backup eingerichtet!');
         }
@@ -376,6 +503,7 @@ export async function renderSettingsView(app) {
     });
   }
 
+  // ---------- Theme, Training & Backup Handlers ----------
   const updateSetting = async (patch, rerender = false) => {
     app.state.settings = { ...app.state.settings, ...patch };
     await saveSettings(app.state.settings);
@@ -452,7 +580,7 @@ export async function renderSettingsView(app) {
   main.querySelector('#st-reset').addEventListener('click', async () => {
     const first = await confirmDialog('Alle Daten löschen?', 'Eigene Übungen, Trainingspläne, Verlauf und Körpermaße werden gelöscht.', 'Weiter', true);
     if (!first) return;
-    const second = await confirmDialog('Wirklich zurücksetzen?', 'Dieser Vorgang kann ohne JSON-Backup nicht rückgängig gemacht werden.', 'Endgültig löschen', true);
+    const second = await confirmDialog('Wirklich zurücksetzen?', 'Dieser Vorgang kann ohne Cloud-Sync/JSON-Backup nicht rückgängig gemacht werden.', 'Endgültig löschen', true);
     if (!second) return;
     await resetAllData();
     await app.reloadData();
