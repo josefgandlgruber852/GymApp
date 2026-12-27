@@ -428,6 +428,12 @@ button:active {
   text-align: left;
 }
 
+.list-row > svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
 .list-row + .list-row::before {
   content: "";
   position: absolute;
@@ -2114,4 +2120,37 @@ button:active {
 @keyframes popIn {
   from { transform: scale(0.94); opacity: 0; }
   to { transform: scale(1); opacity: 1; }
+}
+
+/* Drag & Drop Exercise Reorder */
+.drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 32px;
+  color: var(--text-tertiary);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  flex-shrink: 0;
+  border-radius: 8px;
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.is-dragging {
+  position: relative;
+  z-index: 40;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), 0 0 0 1.5px var(--accent) !important;
+  opacity: 0.96;
+}
+
+.drag-sibling {
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }

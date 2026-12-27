@@ -15,7 +15,7 @@ export const DEFAULT_SETTINGS = {
   unit: 'kg',             // 'kg' | 'lb'
   defaultRest: 90,        // seconds
   timerSound: true,
-  assistedMove: true,     // auto-focus next uncompleted set/exercise
+  assistedMove: false,    // keep scroll position steady when checking sets
   barbellWeight: 20       // kg
 };
 
@@ -160,6 +160,30 @@ export async function initDB() {
     const existingIds = new Set(existing.map((e) => e.id));
     const missing = SEED_EXERCISES.filter((e) => !existingIds.has(e.id));
     if (missing.length > 0) await putMany('exercises', missing);
+
+    // One-time abbreviation migration: (Langhantel) -> (LH), (Kurzhantel) -> (KH)
+    const migratedAbbr = await getKV('migrated_lh_kh_v1');
+    if (!migratedAbbr) {
+      const seedMap = new Map(SEED_EXERCISES.map((e) => [e.id, e]));
+      const toUpdate = [];
+      for (const ex of existing) {
+        if (ex.isCustom) continue;
+        const seed = seedMap.get(ex.id);
+        if (seed && seed.name !== ex.name) {
+          toUpdate.push({ ...ex, name: seed.name });
+        }
+      }
+      if (toUpdate.length > 0) await putMany('exercises', toUpdate);
+      const actSess = await getKV('activeSession');
+      if (actSess && Array.isArray(actSess.exercises)) {
+        actSess.exercises.forEach((item) => {
+          const seed = seedMap.get(item.exerciseId);
+          if (seed) item.exerciseName = seed.name;
+        });
+        await setKV('activeSession', actSess);
+      }
+      await setKV('migrated_lh_kh_v1', true);
+    }
 
     // One-time upgrade to the 4 tailored time-based routines
     const migratedRoutines = await getKV('seeded_routines_v2');

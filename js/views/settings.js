@@ -89,7 +89,7 @@ async function saveBackupToFilesOrDownload(filename, jsonString) {
 export async function renderSettingsView(app) {
   app.setHeader({
     title: 'Mehr & Backup',
-    subtitle: 'Josefs Gymplan v1.8 · Supabase'
+    subtitle: 'Josefs Gymplan v1.9 · Supabase'
   });
 
   const [sbCfg, cloudCfg, lastBackupAt] = await Promise.all([

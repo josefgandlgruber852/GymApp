@@ -31,7 +31,8 @@ export const icons = {
   up: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>`,
   down: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`,
   camera: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>`,
-  sparkle: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/></svg>`
+  sparkle: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/></svg>`,
+  grip: `<svg viewBox="0 0 24 24" fill="currentColor" style="width:18px;height:18px;"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>`
 };
 
 export function escapeHtml(str) {
@@ -326,4 +327,122 @@ export function getExerciseInitials(name = '') {
   if (words.length === 0) return 'ÜB';
   if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
   return (words[0][0] + words[1][0]).toUpperCase();
+}
+
+/**
+ * Touch + Mouse Drag-and-Drop vertical reordering (works on iOS Safari & Desktop).
+ * Uses transform translation + midpoint crossing for silky 60fps feedback.
+ */
+export function attachDragReorder(container, { itemSelector, handleSelector, scrollContainer = null, onReorder }) {
+  if (!container) return;
+
+  const startDrag = (handle, startY, isTouch) => {
+    const item = handle.closest(itemSelector);
+    if (!item || !container.contains(item)) return;
+    const items = Array.from(container.querySelectorAll(itemSelector));
+    const fromIdx = items.indexOf(item);
+    if (fromIdx === -1 || items.length < 2) return;
+
+    const rects = items.map((el) => el.getBoundingClientRect());
+    const centers = rects.map((r) => r.top + r.height / 2);
+    const gap = rects.length > 1 ? Math.max(0, rects[1].top - rects[0].bottom) : 12;
+    const shiftSize = rects[fromIdx].height + gap;
+
+    let currentTo = fromIdx;
+    let lastClientY = startY;
+    const startScrollTop = scrollContainer ? scrollContainer.scrollTop : 0;
+
+    item.classList.add('is-dragging');
+    items.forEach((el) => {
+      if (el !== item) el.classList.add('drag-sibling');
+    });
+
+    const updatePositions = () => {
+      const scrollDelta = scrollContainer ? scrollContainer.scrollTop - startScrollTop : 0;
+      const dy = (lastClientY - startY) + scrollDelta;
+      item.style.transform = `translateY(${dy}px) scale(1.015)`;
+
+      const draggedCenter = centers[fromIdx] + dy;
+      let targetIdx = fromIdx;
+      for (let i = 0; i < centers.length; i++) {
+        if (i === fromIdx) continue;
+        if (i < fromIdx && draggedCenter < centers[i]) {
+          targetIdx = Math.min(targetIdx, i);
+        } else if (i > fromIdx && draggedCenter > centers[i]) {
+          targetIdx = Math.max(targetIdx, i);
+        }
+      }
+      currentTo = targetIdx;
+
+      items.forEach((el, i) => {
+        if (i === fromIdx) return;
+        let offset = 0;
+        if (fromIdx < currentTo && i > fromIdx && i <= currentTo) offset = -shiftSize;
+        else if (fromIdx > currentTo && i < fromIdx && i >= currentTo) offset = shiftSize;
+        el.style.transform = offset ? `translateY(${offset}px)` : '';
+      });
+    };
+
+    const autoScrollInterval = scrollContainer ? setInterval(() => {
+      const box = scrollContainer.getBoundingClientRect();
+      const edge = 56;
+      if (lastClientY < box.top + edge) {
+        scrollContainer.scrollTop -= 8;
+        updatePositions();
+      } else if (lastClientY > box.bottom - edge) {
+        scrollContainer.scrollTop += 8;
+        updatePositions();
+      }
+    }, 16) : null;
+
+    const onMove = (ev) => {
+      if (isTouch) {
+        if (ev.cancelable) ev.preventDefault();
+        lastClientY = ev.touches[0].clientY;
+      } else {
+        lastClientY = ev.clientY;
+      }
+      updatePositions();
+    };
+
+    const finish = () => {
+      if (autoScrollInterval) clearInterval(autoScrollInterval);
+      if (isTouch) {
+        window.removeEventListener('touchmove', onMove);
+        window.removeEventListener('touchend', finish);
+        window.removeEventListener('touchcancel', finish);
+      } else {
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', finish);
+      }
+      items.forEach((el) => {
+        el.classList.remove('is-dragging', 'drag-sibling');
+        el.style.transform = '';
+      });
+      if (currentTo !== fromIdx && typeof onReorder === 'function') {
+        onReorder(fromIdx, currentTo);
+      }
+    };
+
+    if (isTouch) {
+      window.addEventListener('touchmove', onMove, { passive: false });
+      window.addEventListener('touchend', finish);
+      window.addEventListener('touchcancel', finish);
+    } else {
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', finish);
+    }
+  };
+
+  container.querySelectorAll(handleSelector).forEach((handle) => {
+    handle.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) return;
+      startDrag(handle, e.touches[0].clientY, true);
+    }, { passive: true });
+    handle.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      startDrag(handle, e.clientY, false);
+    });
+  });
 }

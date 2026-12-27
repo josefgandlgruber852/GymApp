@@ -32,7 +32,8 @@ import {
   confirmDialog,
   showToast,
   triggerFileDownload,
-  pickFile
+  pickFile,
+  attachDragReorder
 } from '../components/ui.js';
 
 const ROUTINE_COLORS = ['#0A84FF', '#30D158', '#FF9F0A', '#FF453A', '#BF5AF2', '#32ADE6'];
@@ -396,8 +397,9 @@ export function openRoutineEditor(app, existing) {
       const lastPerf = getLastExercisePerformance(app.state.logs, item.exerciseId);
       const latestW = lastPerf?.sets?.find((s) => s.type !== 'W')?.weight ?? lastPerf?.sets?.[0]?.weight ?? item.sets[0]?.weight ?? 0;
       return `
-        <div class="card compact ${isSup ? 'superset' : ''}" style="${isSup ? 'border-left:3.5px solid var(--orange);' : ''}">
+        <div class="card compact ${isSup ? 'superset' : ''}" data-drag-item style="${isSup ? 'border-left:3.5px solid var(--orange);' : ''}">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px;">
+            <span class="drag-handle" title="Ziehen zum Sortieren">${icons.grip}</span>
             <div style="min-width:0;flex:1;">
               <strong style="font-size:14px;">${i + 1}. ${escapeHtml(exObj?.name || item.exerciseId)}</strong>
               ${isSup ? `<span class="badge orange" style="margin-left:5px;">Supersatz ${escapeHtml(item.supersetGroup)}</span>` : ''}
@@ -455,6 +457,17 @@ export function openRoutineEditor(app, existing) {
       draft.exercises.splice(Number(b.getAttribute('data-re-rm')), 1);
       drawExercises();
     }));
+
+    attachDragReorder(listEl, {
+      itemSelector: '[data-drag-item]',
+      handleSelector: '.drag-handle',
+      scrollContainer: sheet.body,
+      onReorder: (from, to) => {
+        const [moved] = draft.exercises.splice(from, 1);
+        draft.exercises.splice(to, 0, moved);
+        drawExercises();
+      }
+    });
     listEl.querySelectorAll('[data-re-sets]').forEach((inp) => inp.addEventListener('change', () => {
       const i = Number(inp.getAttribute('data-re-sets'));
       const count = Math.max(1, Math.min(15, parseInt(inp.value, 10) || 1));
@@ -653,6 +666,8 @@ function renderActiveWorkoutContent(app) {
   const exMap = new Map(app.state.exercises.map((e) => [e.id, e]));
   const prog = computeProgress(sess);
   const elapsed = formatDuration(Math.floor((Date.now() - sess.startTime) / 1000));
+  const prevBodyScroll = root.querySelector('#aw-body')?.scrollTop || 0;
+  const prevMatrixScroll = root.querySelector('#aw-matrix')?.scrollLeft || 0;
 
   root.innerHTML = `
     <div class="aw-header">
@@ -703,6 +718,7 @@ function renderActiveWorkoutContent(app) {
         return `
           <div class="aw-ex-card ${ex.supersetGroup ? 'superset' : ''} ${ei === focusedExIdx ? 'focused' : ''}" id="aw-ex-${ei}">
             <div class="aw-ex-head">
+              <span class="drag-handle" title="Ziehen zum Sortieren">${icons.grip}</span>
               ${exObj ? `<div data-open-ex="${escapeHtml(ex.exerciseId)}" title="Ausführung anzeigen">${exerciseThumbHtml(exObj, 'aw-mini')}</div>` : ''}
               <div style="min-width:0;flex:1;">
                 <div class="aw-ex-name" data-open-ex="${escapeHtml(ex.exerciseId)}" style="cursor:pointer;">${escapeHtml(exObj?.name || ex.exerciseName)}</div>
@@ -773,6 +789,25 @@ function renderActiveWorkoutContent(app) {
       <button type="button" class="btn btn-danger btn-block btn-sm" id="aw-discard">Training verwerfen</button>
     </div>
   `;
+
+  // Preserve scroll positions across re-renders (prevents wild jump on set check)
+  const newBodyEl = root.querySelector('#aw-body');
+  if (newBodyEl) newBodyEl.scrollTop = prevBodyScroll;
+  const newMatrixEl = root.querySelector('#aw-matrix');
+  if (newMatrixEl) newMatrixEl.scrollLeft = prevMatrixScroll;
+
+  attachDragReorder(newBodyEl, {
+    itemSelector: '.aw-ex-card',
+    handleSelector: '.drag-handle',
+    scrollContainer: newBodyEl,
+    onReorder: async (from, to) => {
+      const [moved] = sess.exercises.splice(from, 1);
+      sess.exercises.splice(to, 0, moved);
+      focusedExIdx = to;
+      await saveActiveSession(sess);
+      renderActiveWorkoutContent(app);
+    }
+  });
 
   // Bind header & matrix
   root.querySelector('#aw-minimize').addEventListener('click', () => minimizeActiveWorkout(app));
@@ -999,9 +1034,6 @@ function renderActiveWorkoutContent(app) {
 
       await saveActiveSession(sess);
       renderActiveWorkoutContent(app);
-      if (s.done && app.state.settings.assistedMove && focusedExIdx !== ei) {
-        root.querySelector(`#aw-ex-${focusedExIdx}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
     });
   });
 
