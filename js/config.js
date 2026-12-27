@@ -9,5 +9,5 @@
 
 export const SUPABASE_CONFIG = {
   url: 'https://jluhakwvfxyvtyckciji.supabase.co',
-  anonKey: ''
+  anonKey: 'sb_publishable_C0CKxJ-Usmbcabx2EfNimQ_2iJSaJ2H'
 };
