@@ -103,8 +103,8 @@ export async function renderSettingsView(app) {
   const main = app.els.main;
   const sbConnected = !!(sbCfg && sbCfg.url && sbCfg.refreshToken);
   const gistConnected = !!(cloudCfg && cloudCfg.token && cloudCfg.gistId);
-  const defaultSbUrl = sbCfg?.url || SUPABASE_CONFIG.url || '';
-  const defaultSbKey = sbCfg?.anonKey || SUPABASE_CONFIG.anonKey || '';
+  const defaultSbUrl = SUPABASE_CONFIG.url || sbCfg?.url || '';
+  const defaultSbKey = SUPABASE_CONFIG.anonKey || sbCfg?.anonKey || '';
   const sbPreconfigured = !!(defaultSbUrl && defaultSbKey);
 
   main.innerHTML = `
