@@ -122,7 +122,10 @@ export function renderWorkoutsView(app) {
                 <h3 class="routine-name">${escapeHtml(rt.name)}</h3>
                 <div class="routine-meta">${(rt.exercises || []).length} Übungen · ${totalSets} Sätze · ${formatRelativeDay(lastTs)}</div>
               </div>
-              <button type="button" class="icon-btn subtle" data-act="menu" data-idx="${idx}" aria-label="Optionen" style="width:32px;height:32px;">${icons.more}</button>
+              <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+                <button type="button" class="icon-btn subtle" data-act="menu" data-idx="${idx}" aria-label="Optionen" style="width:32px;height:32px;">${icons.more}</button>
+                <button type="button" class="icon-btn danger" data-act="del" data-rt="${escapeHtml(rt.id)}" aria-label="Workout löschen" style="width:32px;height:32px;">${icons.trash}</button>
+              </div>
             </div>
             <div class="routine-exercises-preview">${escapeHtml(names || 'Noch keine Übungen hinzugefügt.')}</div>
             <div class="routine-footer">
@@ -172,6 +175,20 @@ export function renderWorkoutsView(app) {
       const idx = Number(btn.getAttribute('data-idx'));
       const rt = app.state.routines[idx];
       if (rt) openRoutineActionsSheet(app, rt, idx);
+    });
+  });
+
+  main.querySelectorAll('[data-act="del"]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const rt = app.state.routines.find((r) => r.id === btn.getAttribute('data-rt'));
+      if (!rt) return;
+      const ok = await confirmDialog('Workout löschen?', `„${rt.name}“ wird dauerhaft gelöscht.`, 'Löschen', true);
+      if (!ok) return;
+      await deleteRoutine(rt.id);
+      await app.reloadData();
+      app.notifyDataChanged?.();
+      showToast('Workout gelöscht');
+      renderWorkoutsView(app);
     });
   });
 }
@@ -474,6 +491,7 @@ export function openRoutineEditor(app, existing) {
     <div class="section-header"><h3 class="section-title">Übungen</h3></div>
     <div id="re-ex-list"></div>
     <button type="button" class="btn btn-soft btn-block" id="re-add-ex" style="margin-top:8px;">${icons.plus} Übung hinzufügen</button>
+    ${isEdit ? `<button type="button" class="btn btn-danger btn-block btn-sm" id="re-del-rt" style="margin-top:14px;">${icons.trash} Workout löschen</button>` : ''}
   `;
 
   wrap.querySelectorAll('#re-colors .swatch').forEach((sw) => {
@@ -500,6 +518,17 @@ export function openRoutineEditor(app, existing) {
       });
       drawExercises();
     });
+  });
+
+  wrap.querySelector('#re-del-rt')?.addEventListener('click', async () => {
+    const ok = await confirmDialog('Workout löschen?', `„${draft.name}“ wird dauerhaft gelöscht.`, 'Löschen', true);
+    if (!ok) return;
+    await deleteRoutine(draft.id);
+    await app.reloadData();
+    app.notifyDataChanged?.();
+    sheet.close();
+    showToast('Workout gelöscht');
+    renderWorkoutsView(app);
   });
 
   drawExercises();
