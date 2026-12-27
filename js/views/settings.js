@@ -89,7 +89,7 @@ async function saveBackupToFilesOrDownload(filename, jsonString) {
 export async function renderSettingsView(app) {
   app.setHeader({
     title: 'Mehr & Backup',
-    subtitle: 'LiftBook v1.3 · Auto-Update & Supabase'
+    subtitle: 'LiftBook v1.4 · Supabase'
   });
 
   const [sbCfg, cloudCfg, lastBackupAt] = await Promise.all([
@@ -163,26 +163,16 @@ export async function renderSettingsView(app) {
         <p class="small muted" style="margin:0 0 10px;line-height:1.45;">
           Mit <strong>Supabase (PostgreSQL, Server in Frankfurt/EU)</strong> überleben alle Daten jeden iPhone-Reset: Einfach nach der Wiederherstellung mit <strong>E-Mail + Passwort</strong> anmelden.
         </p>
-        ${sbPreconfigured ? `
-          <details style="margin-bottom:8px;">
-            <summary class="small muted" style="cursor:pointer;margin-bottom:6px;">Supabase-Verbindung vorbelegt (ändern)</summary>
-            <div class="form-group" style="margin-bottom:7px;">
-              <input id="sb-url" type="url" class="form-input" placeholder="Project URL (https://xxx.supabase.co)" value="${escapeHtml(defaultSbUrl)}" autocomplete="off" style="font-size:15px;">
-            </div>
-            <div class="form-group" style="margin-bottom:7px;">
-              <input id="sb-key" type="password" class="form-input" placeholder="anon / publishable Key" value="${escapeHtml(defaultSbKey)}" autocomplete="off" style="font-size:15px;">
-            </div>
-          </details>
-        ` : `
+        ${sbPreconfigured ? '' : `
           <div class="form-group" style="margin-bottom:7px;">
-            <input id="sb-url" type="url" class="form-input" placeholder="Project URL (https://xxx.supabase.co)" value="${escapeHtml(defaultSbUrl)}" autocomplete="off" style="font-size:15px;">
+            <input id="sb-url" type="url" class="form-input" placeholder="Project URL (https://xxx.supabase.co)" value="${escapeHtml(defaultSbUrl)}" autocomplete="off" spellcheck="false" style="font-size:15px;">
           </div>
           <div class="form-group" style="margin-bottom:7px;">
-            <input id="sb-key" type="password" class="form-input" placeholder="anon / publishable Key" value="${escapeHtml(defaultSbKey)}" autocomplete="off" style="font-size:15px;">
+            <input id="sb-key" type="text" class="form-input" placeholder="anon / publishable Key" value="${escapeHtml(defaultSbKey)}" autocomplete="off" spellcheck="false" style="font-size:15px;">
           </div>
         `}
         <div class="form-group" style="margin-bottom:7px;">
-          <input id="sb-email" type="email" class="form-input" placeholder="E-Mail-Adresse" autocomplete="email" style="font-size:15px;">
+          <input id="sb-email" type="email" class="form-input" placeholder="E-Mail-Adresse" autocomplete="username" style="font-size:15px;">
         </div>
         <div class="form-group" style="margin-bottom:10px;">
           <input id="sb-pass" type="password" class="form-input" placeholder="Passwort (mind. 6 Zeichen)" autocomplete="current-password" style="font-size:15px;">
@@ -409,8 +399,8 @@ export async function renderSettingsView(app) {
   } else {
     main.querySelector('#sb-login')?.addEventListener('click', async () => {
       const btn = main.querySelector('#sb-login');
-      const url = main.querySelector('#sb-url').value.trim();
-      const key = main.querySelector('#sb-key').value.trim();
+      const url = (main.querySelector('#sb-url')?.value || defaultSbUrl).trim();
+      const key = (main.querySelector('#sb-key')?.value || defaultSbKey).trim();
       const email = main.querySelector('#sb-email').value.trim();
       const pass = main.querySelector('#sb-pass').value;
       btn.disabled = true;
@@ -427,8 +417,8 @@ export async function renderSettingsView(app) {
 
     main.querySelector('#sb-signup')?.addEventListener('click', async () => {
       const btn = main.querySelector('#sb-signup');
-      const url = main.querySelector('#sb-url').value.trim();
-      const key = main.querySelector('#sb-key').value.trim();
+      const url = (main.querySelector('#sb-url')?.value || defaultSbUrl).trim();
+      const key = (main.querySelector('#sb-key')?.value || defaultSbKey).trim();
       const email = main.querySelector('#sb-email').value.trim();
       const pass = main.querySelector('#sb-pass').value;
       btn.disabled = true;
