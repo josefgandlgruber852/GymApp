@@ -97,3 +97,23 @@ create policy "user_settings_owner_all" on public.user_settings
 -- Performance-Indizes
 create index if not exists idx_workout_logs_user_start on public.workout_logs (user_id, start_time desc);
 create index if not exists idx_measurements_user_date on public.measurements (user_id, measure_date desc);
+
+-- Explizite Rollen-Rechte (erforderlich bei neueren Supabase-Projekten)
+-- Nur eingeloggte Benutzer ("authenticated") dürfen zugreifen – und dank RLS
+-- ausschließlich auf ihre eigenen Zeilen (auth.uid() = user_id).
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on
+  public.exercises,
+  public.routines,
+  public.workout_logs,
+  public.measurements,
+  public.user_settings
+to authenticated;
+
+revoke all on
+  public.exercises,
+  public.routines,
+  public.workout_logs,
+  public.measurements,
+  public.user_settings
+from anon;
