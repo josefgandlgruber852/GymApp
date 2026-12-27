@@ -1,4 +1,4 @@
-const CACHE_NAME = 'liftbook-v3';
+const CACHE_NAME = 'liftbook-v4';
 
 const PRECACHE_ASSETS = [
   './',
@@ -10,6 +10,7 @@ const PRECACHE_ASSETS = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './js/app.js',
+  './js/config.js',
   './js/db.js',
   './js/cloud-sync.js',
   './js/supabase-sync.js',

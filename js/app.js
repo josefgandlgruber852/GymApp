@@ -177,9 +177,18 @@ async function boot() {
 
   app.switchTab('workouts');
 
-  // Register Service Worker for offline PWA support
+  // Register Service Worker for offline PWA support + automatic reload on new version
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-    navigator.serviceWorker.register('./sw.js').catch((err) => {
+    const hadController = !!navigator.serviceWorker.controller;
+    let refreshing = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || refreshing) return;
+      refreshing = true;
+      window.location.reload();
+    });
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+      reg.update?.().catch(() => {});
+    }).catch((err) => {
       console.warn('Service Worker registration failed:', err);
     });
   }

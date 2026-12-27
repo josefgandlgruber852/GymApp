@@ -2,6 +2,7 @@
    LiftBook – Settings, Themes, iOS Install, Supabase DB & Backup
    ========================================================= */
 
+import { SUPABASE_CONFIG } from '../config.js';
 import {
   saveSettings,
   saveLogs,
@@ -88,7 +89,7 @@ async function saveBackupToFilesOrDownload(filename, jsonString) {
 export async function renderSettingsView(app) {
   app.setHeader({
     title: 'Mehr & Backup',
-    subtitle: 'LiftBook v1.2 · Supabase & Offline'
+    subtitle: 'LiftBook v1.3 · Auto-Update & Supabase'
   });
 
   const [sbCfg, cloudCfg, lastBackupAt] = await Promise.all([
@@ -102,6 +103,9 @@ export async function renderSettingsView(app) {
   const main = app.els.main;
   const sbConnected = !!(sbCfg && sbCfg.url && sbCfg.refreshToken);
   const gistConnected = !!(cloudCfg && cloudCfg.token && cloudCfg.gistId);
+  const defaultSbUrl = sbCfg?.url || SUPABASE_CONFIG.url || '';
+  const defaultSbKey = sbCfg?.anonKey || SUPABASE_CONFIG.anonKey || '';
+  const sbPreconfigured = !!(defaultSbUrl && defaultSbKey);
 
   main.innerHTML = `
     ${!standalone ? `
@@ -159,12 +163,24 @@ export async function renderSettingsView(app) {
         <p class="small muted" style="margin:0 0 10px;line-height:1.45;">
           Mit <strong>Supabase (PostgreSQL, Server in Frankfurt/EU)</strong> überleben alle Daten jeden iPhone-Reset: Einfach nach der Wiederherstellung mit <strong>E-Mail + Passwort</strong> anmelden.
         </p>
-        <div class="form-group" style="margin-bottom:7px;">
-          <input id="sb-url" type="url" class="form-input" placeholder="Project URL (https://xxx.supabase.co)" value="${escapeHtml(sbCfg?.url || '')}" autocomplete="off" style="font-size:15px;">
-        </div>
-        <div class="form-group" style="margin-bottom:7px;">
-          <input id="sb-key" type="password" class="form-input" placeholder="anon / publishable Key" value="${escapeHtml(sbCfg?.anonKey || '')}" autocomplete="off" style="font-size:15px;">
-        </div>
+        ${sbPreconfigured ? `
+          <details style="margin-bottom:8px;">
+            <summary class="small muted" style="cursor:pointer;margin-bottom:6px;">Supabase-Verbindung vorbelegt (ändern)</summary>
+            <div class="form-group" style="margin-bottom:7px;">
+              <input id="sb-url" type="url" class="form-input" placeholder="Project URL (https://xxx.supabase.co)" value="${escapeHtml(defaultSbUrl)}" autocomplete="off" style="font-size:15px;">
+            </div>
+            <div class="form-group" style="margin-bottom:7px;">
+              <input id="sb-key" type="password" class="form-input" placeholder="anon / publishable Key" value="${escapeHtml(defaultSbKey)}" autocomplete="off" style="font-size:15px;">
+            </div>
+          </details>
+        ` : `
+          <div class="form-group" style="margin-bottom:7px;">
+            <input id="sb-url" type="url" class="form-input" placeholder="Project URL (https://xxx.supabase.co)" value="${escapeHtml(defaultSbUrl)}" autocomplete="off" style="font-size:15px;">
+          </div>
+          <div class="form-group" style="margin-bottom:7px;">
+            <input id="sb-key" type="password" class="form-input" placeholder="anon / publishable Key" value="${escapeHtml(defaultSbKey)}" autocomplete="off" style="font-size:15px;">
+          </div>
+        `}
         <div class="form-group" style="margin-bottom:7px;">
           <input id="sb-email" type="email" class="form-input" placeholder="E-Mail-Adresse" autocomplete="email" style="font-size:15px;">
         </div>
@@ -176,9 +192,9 @@ export async function renderSettingsView(app) {
           <button type="button" class="btn btn-soft btn-sm" id="sb-signup">Konto erstellen</button>
         </div>
         <p class="small subtle" style="margin:8px 0 0;line-height:1.4;">
-          1. Kostenloses Projekt in <strong>supabase.com</strong> (Region Frankfurt) erstellen.<br>
-          2. Einmalig <code>supabase/schema.sql</code> im SQL Editor ausführen.<br>
-          3. URL &amp; <code>anon</code> Key hier einfügen – <strong>keine Secrets auf GitHub!</strong>
+          ${sbPreconfigured
+            ? 'Projekt ist bereits fest verknüpft – nur noch mit E-Mail &amp; Passwort anmelden.'
+            : 'Project URL ist bereits eingetragen – nur noch den öffentlichen <code>anon / publishable Key</code> einfügen.'}
         </p>
       `}
     </div>
